@@ -47,6 +47,8 @@
 
   .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5,16,24,.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10; }
   .overlay.hidden { display: none; }
+  /* 首屏遮罩半透明，透出 3D 海面场景 */
+  #startOverlay { background: rgba(5,16,24,.34); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
   .card { width: min(470px, 92vw); padding: 28px 30px 24px; text-align: center; }
   .card h1 { font-size: 29px; letter-spacing: 3px; margin-bottom: 5px; }
   .card h1 span { color: #ffd166; }
@@ -95,8 +97,8 @@
   .logRow { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
   .logRow span:last-child { color: #ffd166; }
   .empty { color: #7d9daf; font-size: 11px; }
-  #footer { position: absolute; bottom: 9px; left: 13px; font-size: 10px; color: rgba(255,255,255,.42); pointer-events: none; }
-  #compass { position: absolute; bottom: 9px; right: 13px; font-size: 10px; color: rgba(255,255,255,.42); pointer-events: none; }
+  #footer { position: absolute; bottom: 9px; left: 13px; font-size: 10px; color: rgba(255,255,255,.94); text-shadow: 0 1px 3px rgba(0,0,0,.9); pointer-events: none; }
+  #compass { position: absolute; bottom: 9px; right: 13px; font-size: 10px; color: rgba(255,255,255,.94); text-shadow: 0 1px 3px rgba(0,0,0,.9); pointer-events: none; }
   /* ---- 图鉴 / 鱼缸 ---- */
   #dexGrid .dexCell { cursor: pointer; transition: .18s; }
   #dexGrid .dexCell:hover { transform: translateY(-3px); border-color: rgba(255,209,102,.5); }
@@ -191,11 +193,13 @@
   <div class="item"><span class="label">金币</span><span class="value gold" id="coinTop">0</span></div>
 </div>
 <div id="topRight">
+  <div id="spotChip" class="chip panel">⚓ 近岸 ▾</div>
   <div id="timeChip" class="chip panel">☀ 白昼</div>
   <div id="schoolChip" class="chip panel">鱼群 0</div>
   <div id="dexChip" class="chip panel">图鉴 <b id="dexCount">0/9</b></div>
   <div id="tankChip" class="chip panel">🐠 鱼缸 0/4</div>
   <div id="gearChip" class="chip panel">装备 Lv1/Lv1</div>
+  <div id="questChip" class="chip panel">📜 委托 0/3</div>
   <div id="soundChip" class="chip panel">🔊</div>
 </div>
 <div id="prompt" class="panel"></div>
@@ -208,7 +212,7 @@
   <div id="fightHint">按住 <b>主按钮 / 空格</b> 收线，<b>◀ / ▶ 或 A / D</b> 助力 · 冲刺时按提示方向反向拉扯 · 超过鱼线上限会断</div>
 </div>
 
-<div id="logPanel" class="panel"><h3>今日渔获</h3><div id="logList"><div class="empty">还没有收获，加油！</div></div></div>
+<div id="logPanel" class="panel"><h3>最近渔获</h3><div id="logList"><div class="empty">还没有收获，加油！</div></div></div>
 
 <div id="startOverlay" class="overlay">
   <div class="card panel">
@@ -221,7 +225,9 @@
       4. <b>鱼群</b>出现时咬钩更快、稀有鱼更多<br>
       5. <b>鲨鱼</b>会驱散鱼群，咬钩时直接切线<br>
       6. 夜晚有专属鱼类，钓到的鱼自动存入图鉴<br>
-      7. 上鱼后可<b>放入鱼缸</b>饲养或放生，鱼缸太小只能放生
+      7. 上鱼后可<b>放入鱼缸</b>饲养或放生，鱼缸太小只能放生<br>
+      8. 点击顶栏<b>时段</b>或按 <b>T</b> 切换昼夜（夜行鱼只在夜晚出没）；按 <b>Q</b> 打开<b>委托 / 补给站</b>买诱饵 / 驱鲨弹，战斗按 <b>F</b> 急速抢收<br>
+      9. 按 <b>G</b> 打开<b>钓点</b>（近岸 / 礁区 / 深水），按 <b>1 / 2 / 3</b> 直选；礁区 / 深水需声望解锁，收竿后才能切换
     </div>
     <button class="btn" id="startBtn">出海钓鱼</button>
   </div>
@@ -291,6 +297,7 @@
         <div class="vRow"><span>缸体尺寸</span><b id="tankSize">60 × 36 × 30 cm</b></div>
         <div class="vRow"><span>可容纳体长</span><b id="tankMaxLen">≤ 45 cm</b></div>
         <div class="vRow"><span>饲养数量</span><b id="tankSlots">0 / 4</b></div>
+        <div class="vRow"><span>每小时产出</span><b id="tankRate">0 金币 / h</b></div>
         <div id="tankList"></div>
         <button class="btn" id="tankUpgrade">升级鱼缸</button>
       </div>
@@ -322,6 +329,40 @@
   </div>
 </div>
 
+<div id="questOverlay" class="overlay hidden">
+  <button class="closeX" data-close="questOverlay" aria-label="关闭委托">✕</button>
+  <div class="wideCard panel">
+    <div style="display:flex;align-items:baseline;gap:12px"><h2>每日委托 · 补给站</h2><span class="dexTag" id="questRepTag" style="color:#ffd166">声望 Lv1</span></div>
+    <div class="hint">每天 3 条委托，达成即自动发放金币；声望等级每升一级，委托与补给箱奖励 +10%（声望 = 累计得分）。每日首次登录自动刷新。</div>
+    <div class="upRow" id="questCards"></div>
+    <div class="hint" id="questBoxInfo" style="margin-top:16px;color:#7ff0b0">三条全清可额外领取补给箱 +120 金币</div>
+    <div class="hint" style="margin-top:16px">补给站 · 金币的持续去处</div>
+    <div class="upRow">
+      <div class="upCard">
+        <h3>🪱 诱饵 <span id="baitOwn">×0</span></h3>
+        <div class="desc">下一竿抛竿时自动投放并重刷鱼群，稀有鱼权重 ×4</div>
+        <button class="btn" id="buyBait">购买 · 30 金币</button>
+      </div>
+      <div class="upCard">
+        <h3>🧨 驱鲨弹 <span id="flareOwn">×0</span></h3>
+        <div class="desc">战斗中按 F 使用，2.5s 急速收线且免疫鲨鱼切线</div>
+        <button class="btn" id="buyFlare">购买 · 50 金币</button>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:18px"><button class="btn ghost" id="questClose">关闭</button></div>
+  </div>
+</div>
+
+<div id="spotOverlay" class="overlay hidden">
+  <button class="closeX" data-close="spotOverlay" aria-label="关闭钓点">✕</button>
+  <div class="wideCard panel">
+    <div style="display:flex;align-items:baseline;gap:12px"><h2>钓点选择</h2><span class="dexTag" id="spotRepTag" style="color:#ffd166">声望 Lv1</span></div>
+    <div class="hint">抛竿前选落点：不同钓点的咬钩节奏、鱼种权重、鲨鱼频率都不同；按 G 打开，按 1 / 2 / 3 直选（仅收竿后可切换）。声望 = 累计得分，Lv2 解锁礁区、Lv3 解锁深水。</div>
+    <div class="upRow" id="spotCards"></div>
+    <div style="text-align:center;margin-top:18px"><button class="btn ghost" id="spotClose">关闭</button></div>
+  </div>
+</div>
+
 <div id="touchPad">
   <div class="tpGroup">
     <button class="tpBtn dir" id="btnLeft" aria-label="左拉">◀<small>左拉 A</small></button>
@@ -330,7 +371,7 @@
   <button class="tpBtn main" id="btnAction"><span id="btnActionLabel">抛竿</span><small id="btnActionSub">按住收线 / 点击抛竿</small></button>
 </div>
 
-<div id="footer">点击 / 空格操作 · I 图鉴 · U 装备 · H 鱼缸 · T 切换昼夜</div>
+<div id="footer">点击 / 空格操作 · I 图鉴 · U 装备 · H 鱼缸 · T 昼夜 · Q 委托 · F 驱鲨弹 · G 钓点 · 1/2/3 选点</div>
 <div id="compass">海况：中浪</div>
 
 <script src="./three.min.js"></script>
@@ -342,36 +383,104 @@
   // ============ 存档 ============
   const SAVE_KEY = 'deep_sea_fishing_v2';
   const IMG_DIR = './assets/fish/';
-  function defSave() { return { coins: 0, score: 0, casts: 0, rod: 1, line: 1, tankLevel: 1, tank: [], collection: {}, catches: [] }; }
+  function defSave() {
+    return {
+      coins: 0, score: 0, casts: 0, rod: 1, line: 1, tankLevel: 1, tank: [], collection: {}, catches: [],
+      questDate: '', quests: [0, 0, 0], questDone: [false, false, false], questBox: false,
+      reputation: 0, bestWeight: 0, bestName: '—', logDate: '', dayTime: .12,
+      bait: 0, flare: 0, tankLastCollect: 0,
+      spot: 0, spotStats: [0, 0, 0]
+    };
+  }
   function loadSave() {
     try {
       const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-      const d = defSave();
-      if (!s || typeof s !== 'object') return d;
-      const merged = Object.assign(d, s);
-      merged.tankLevel = Math.min(5, Math.max(1, parseInt(merged.tankLevel, 10) || 1));
-      if (!Array.isArray(merged.tank)) merged.tank = [];
-      merged.tank = merged.tank.filter(f => f && SPECIES_IDS_OK(f.id)).slice(0, 24);
-      return merged;
+      const D = defSave();
+      if (!s || typeof s !== 'object') return D;
+      const m = Object.assign({}, D, s);
+      // 数值字段：老存档缺字段/被写成脏值时回落默认
+      ['coins','score','casts','rod','line','tankLevel','reputation','bestWeight','bait','flare','dayTime','tankLastCollect','spot'].forEach(k => {
+        if (typeof m[k] !== 'number' || !isFinite(m[k])) m[k] = D[k];
+      });
+      m.tankLevel = Math.min(5, Math.max(1, parseInt(m.tankLevel, 10) || 1));
+      m.rod = Math.min(5, Math.max(1, parseInt(m.rod, 10) || 1));
+      m.line = Math.min(5, Math.max(1, parseInt(m.line, 10) || 1));
+      // 数组 / 对象字段类型校验
+      m.spot = Math.min(2, Math.max(0, parseInt(m.spot, 10) || 0));
+      if (!Array.isArray(m.spotStats) || m.spotStats.length !== 3 ||
+          !m.spotStats.every(v => typeof v === 'number' && isFinite(v) && v >= 0)) m.spotStats = [0, 0, 0];
+      if (!Array.isArray(m.tank)) m.tank = [];
+      m.tank = m.tank.filter(f => f && SPECIES_IDS_OK(f.id)).slice(0, 24);
+      if (!Array.isArray(m.catches)) m.catches = [];
+      if (!Array.isArray(m.quests) || m.quests.length !== 3) m.quests = [0, 0, 0];
+      m.quests = m.quests.map(v => { const n = +v; return isFinite(n) ? Math.max(0, n) : 0; });
+      if (!Array.isArray(m.questDone) || m.questDone.length !== 3) m.questDone = [false, false, false];
+      m.questDone = m.questDone.map(v => !!v);
+      if (typeof m.questBox !== 'boolean') m.questBox = false;
+      if (typeof m.collection !== 'object' || m.collection === null || Array.isArray(m.collection)) m.collection = {};
+      if (typeof m.questDate !== 'string') m.questDate = '';
+      if (typeof m.logDate !== 'string') m.logDate = '';
+      if (typeof m.bestName !== 'string') m.bestName = '—';
+      // 老存档没有 reputation：用累计得分迁移，保证声望不归零
+      if (typeof s.reputation !== 'number' || !isFinite(s.reputation)) m.reputation = m.score || 0;
+      return m;
     } catch (e) { return defSave(); }
   }
   const VALID_IDS = ['mackerel','seabass','snapper','tuna','marlin','lantern','moonfish','ghostfin','abyss'];
   function SPECIES_IDS_OK(id) { return VALID_IDS.indexOf(id) >= 0; }
   let save = loadSave();
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+  function todayStr() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  // 跨天（本地日期字符串比较）重置委托与渔获日志；每次首次加载执行一次
+  function applyDailyReset() {
+    const t = todayStr(); let changed = false;
+    if (save.questDate !== t) {
+      save.questDate = t; save.quests = [0, 0, 0]; save.questDone = [false, false, false]; save.questBox = false; changed = true;
+    }
+    if (save.logDate !== t) {
+      const firstLogin = !save.logDate; // 老存档 logDate 为空串：只写今日，不清空渔获日志
+      save.logDate = t;
+      if (!firstLogin) save.catches = [];
+      changed = true;
+    }
+    if (changed) persist();
+  }
+  applyDailyReset();
 
   // ============ 鱼种表 ============
   const SPECIES = [
-    { id:'mackerel', name:'鲭鱼', rarity:'普通', color:0x9fb8c4, min:.3, max:1.2, score:12, size:.58, weight:40, power:1.0, time:'day', badge:'#b8c9d4', realLen:35 },
-    { id:'seabass',  name:'海鲈', rarity:'普通', color:0x86a99b, min:.9, max:2.6, score:24, size:.85, weight:30, power:1.25, time:'day', badge:'#b8c9d4', realLen:65 },
-    { id:'snapper',  name:'真鲷', rarity:'稀有', color:0xe08b6a, min:1.6, max:4.2, score:52, size:1.05, weight:17, power:1.7, time:'day', badge:'#63b3ff', realLen:50 },
-    { id:'tuna',     name:'蓝鳍金枪', rarity:'珍稀', color:0x5b8fc4, min:3.0, max:8.0, score:95, size:1.35, weight:9, power:2.4, time:'day', badge:'#c77dff', realLen:200 },
-    { id:'marlin',   name:'蓝枪鱼', rarity:'传说', color:0x4f7fd8, min:8.0, max:16.0, score:190, size:1.55, weight:3, power:3.1, time:'day', badge:'#ffd166', realLen:300 },
-    { id:'lantern',  name:'灯笼鱼', rarity:'普通', color:0x7de0c8, min:.4, max:1.5, score:16, size:.6, weight:36, power:1.05, time:'night', badge:'#b8c9d4', realLen:10 },
-    { id:'moonfish', name:'月光鱼', rarity:'普通', color:0xb9c8ff, min:1.0, max:3.0, score:28, size:.9, weight:28, power:1.35, time:'night', badge:'#b8c9d4', realLen:90 },
-    { id:'ghostfin', name:'幽灵旗鱼', rarity:'珍稀', color:0xa88cff, min:3.5, max:9.0, score:110, size:1.4, weight:8, power:2.6, time:'night', badge:'#c77dff', realLen:210 },
-    { id:'abyss',    name:'深渊海皇', rarity:'传说', color:0xffc93c, min:10.0, max:22.0, score:260, size:1.75, weight:2, power:3.9, time:'night', badge:'#ffd166', realLen:700 }
+    { id:'mackerel', name:'鲭鱼', rarity:'普通', color:0x9fb8c4, min:.3, max:1.2, score:12, size:.58, weight:40, power:1.0, time:'day', badge:'#b8c9d4', realLen:35, reqLine:1 },
+    { id:'seabass',  name:'海鲈', rarity:'普通', color:0x86a99b, min:.9, max:2.6, score:24, size:.85, weight:30, power:1.25, time:'day', badge:'#b8c9d4', realLen:65, reqLine:1 },
+    { id:'snapper',  name:'真鲷', rarity:'稀有', color:0xe08b6a, min:1.6, max:4.2, score:52, size:1.05, weight:17, power:1.7, time:'day', badge:'#63b3ff', realLen:50, reqLine:2 },
+    { id:'tuna',     name:'蓝鳍金枪', rarity:'珍稀', color:0x5b8fc4, min:3.0, max:8.0, score:95, size:1.35, weight:9, power:2.4, time:'day', badge:'#c77dff', realLen:200, reqLine:2 },
+    { id:'marlin',   name:'蓝枪鱼', rarity:'传说', color:0x4f7fd8, min:8.0, max:16.0, score:190, size:1.55, weight:3, power:3.1, time:'day', badge:'#ffd166', realLen:300, reqLine:3 },
+    { id:'lantern',  name:'灯笼鱼', rarity:'普通', color:0x7de0c8, min:.4, max:1.5, score:16, size:.6, weight:36, power:1.05, time:'night', badge:'#b8c9d4', realLen:10, reqLine:1 },
+    { id:'moonfish', name:'月光鱼', rarity:'普通', color:0xb9c8ff, min:1.0, max:3.0, score:28, size:.9, weight:28, power:1.35, time:'night', badge:'#b8c9d4', realLen:90, reqLine:1 },
+    { id:'ghostfin', name:'幽灵旗鱼', rarity:'珍稀', color:0xa88cff, min:3.5, max:9.0, score:110, size:1.4, weight:8, power:2.6, time:'night', badge:'#c77dff', realLen:210, reqLine:3 },
+    { id:'abyss',    name:'深渊海皇', rarity:'传说', color:0xffc93c, min:10.0, max:22.0, score:260, size:1.75, weight:2, power:3.9, time:'night', badge:'#ffd166', realLen:700, reqLine:4 }
   ];
+  // ============ 钓点表（v1.2 · 数值严格照任务单第二节） ============
+  const SPOTS = [
+    { id:0, name:'近岸', icon:'⚓', color:0x5ad39a, unlock:1, x:-2.6, z:-7.2,
+      waitMul:.7, commonMul:1.5, rareMul:.6, nightMul:1, bigMul:1, sharkMul:1,
+      effects:['咬钩等待 ×0.7 · 快节奏', '普通鱼权重 ×1.5 · 稳收益', '稀有及以上权重 ×0.6', '夜行鱼按时段出没'] },
+    { id:1, name:'礁区', icon:'🪸', color:0x4da3ff, unlock:2, x:0, z:-10.2,
+      waitMul:1, commonMul:1, rareMul:1.3, nightMul:2.5, bigMul:1, sharkMul:1,
+      effects:['夜行鱼无视时段 · 全天可钓', '夜行鱼权重 ×2.5 · 补图鉴', '稀有及以上权重 ×1.3', '咬钩等待 ×1.0'] },
+    { id:2, name:'深水', icon:'🌊', color:0xffd166, unlock:3, x:2.6, z:-13.2,
+      waitMul:1.35, commonMul:1, rareMul:2, nightMul:1, bigMul:1.5, sharkMul:1.4,
+      effects:['稀有及以上权重 ×2', '大鱼（需 Lv3 线）权重 ×1.5', '咬钩等待 ×1.35 · 慢节奏', '鲨鱼计时 ×1.4 · 高风险'] }
+  ];
+  // 纯函数：不依赖 save，供 loadSave 之后的解锁校验、面板与浮标复用
+  function spotLevel(rep){ return 1 + Math.floor(Math.sqrt(Math.max(0, +rep || 0) / 120)); }
+  function spotUnlocked(i, rep){ const sp = SPOTS[i]; return !!sp && spotLevel(rep) >= sp.unlock; }
+  // 老存档 / 脏存档：声望不足却存了高钓点时回落近岸（须在 SPOTS 定义之后，避免 TDZ）
+  if (!spotUnlocked(save.spot, save.reputation)) { save.spot = 0; persist(); }
+  // 稀有度倍率：普通 1 / 稀有 1.3 / 珍稀 1.7 / 传说 2.2
+  const RARITY_MULT = { '普通':1, '稀有':1.3, '珍稀':1.7, '传说':2.2 };
+  const QUEST_NEED = [3, 1, 2], QUEST_REWARD = [40, 60, 50];
+  function repLevel() { return 1 + Math.floor(Math.sqrt(Math.max(0, save.reputation || 0) / 120)); }
+  function questMult() { return 1 + (repLevel() - 1) * .1; }
   const ROD_COST = [0, 80, 180, 350, 600];
   const LINE_COST = [0, 90, 200, 400, 700];
   const LINE_MAX = [0, 64, 74, 84, 92, 100];
@@ -408,9 +517,31 @@
     beep(760,.16,'sine',.05);
     return true;
   }
+  // 鱼缸产出：缸内鱼按 体长 × .12 × 稀有倍率 每小时产金币（离线 8h 封顶）
+  function tankHourly() {
+    return Math.round(save.tank.reduce((s, f) => {
+      const sp = SPECIES.find(x => x.id === f.id);
+      const mul = sp ? (RARITY_MULT[sp.rarity] || 1) : 1;
+      return s + (f.len || 0) * .12 * mul;
+    }, 0));
+  }
+  function collectTank() {
+    const now = Date.now();
+    const last = save.tankLastCollect || now;
+    const hours = Math.min(8, Math.max(0, (now - last) / 3600000));
+    const gain = Math.floor(tankHourly() * hours);
+    save.tankLastCollect = now; persist();
+    if (gain > 0) {
+      save.coins += gain; persist(); refreshStats();
+      showToast('鱼缸离线产出 +' + gain + ' 金币（' + hours.toFixed(1) + ' h）');
+    }
+  }
+  function releaseCoins(lenCm, rarity) {
+    return Math.max(2, Math.round((lenCm || 0) * .15 * (RARITY_MULT[rarity] || 1)));
+  }
   let lastCatch = null;
 
-  let currentIsNight = false; // 供鱼种按时段过滤，须早于鱼群初始化
+  let currentIsNight = (((save.dayTime || 0) % 1 + 1) % 1) >= .5; // 从存档延续时段；须早于鱼群初始化
   let targetFish = null, hookedFish = null; // 切换昼夜时保留正在交互的鱼
   let schoolFish = [];
 
@@ -421,9 +552,9 @@
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = .92;
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xa9cee0, 90, 360);
+  scene.fog = new THREE.Fog(0x8fbdd2, 60, 280);
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth/window.innerHeight, .1, 900);
   scene.add(camera);
   const clock = new THREE.Clock();
@@ -433,7 +564,7 @@
   }
 
   // ============ 天空 / 日月 / 星星 ============
-  const SKY_DAY = [new THREE.Color(0xf7dcae), new THREE.Color(0x8fc6e4), new THREE.Color(0x2f6fb5)];
+  const SKY_DAY = [new THREE.Color(0xe7c69b), new THREE.Color(0x79b3d4), new THREE.Color(0x1c538f)];
   const SKY_NIGHT = [new THREE.Color(0x101a3a), new THREE.Color(0x162952), new THREE.Color(0x05091c)];
   const skyGeo = new THREE.SphereGeometry(500, 32, 16);
   const skyColors = new Float32Array(skyGeo.attributes.position.count * 3);
@@ -465,8 +596,8 @@
   const starMat = new THREE.PointsMaterial({ color:0xffffff, size:1.8, transparent:true, opacity:0, fog:false, depthWrite:false });
   scene.add(new THREE.Points(starsGeo, starMat));
 
-  const hemi = new THREE.HemisphereLight(0xdff1ff, 0x35607a, 1.0); scene.add(hemi);
-  const dirLight = new THREE.DirectionalLight(0xffedcf, 1.05); dirLight.position.set(-90,80,-60); scene.add(dirLight);
+  const hemi = new THREE.HemisphereLight(0xdff1ff, 0x35607a, .85); scene.add(hemi);
+  const dirLight = new THREE.DirectionalLight(0xffedcf, .88); dirLight.position.set(-90,80,-60); scene.add(dirLight);
   const boatLamp = new THREE.PointLight(0xffd58a, 0, 14); boatLamp.position.set(0,1.3,.5); scene.add(boatLamp);
 
   (function buildClouds() {
@@ -499,21 +630,44 @@
   })();
 
   // ============ 海面 ============
-  const SEA_SIZE=600, SEA_SEG=84;
+  const SEA_SIZE=600, SEA_SEG=56;
   const seaGeo = new THREE.PlaneGeometry(SEA_SIZE,SEA_SIZE,SEA_SEG,SEA_SEG); seaGeo.rotateX(-Math.PI/2);
   const seaPos = seaGeo.attributes.position, seaBase = new Float32Array(seaPos.array);
-  const seaMat = new THREE.MeshPhongMaterial({ color:0x2b7fa8, specular:0xc9ecff, shininess:110, transparent:true, opacity:.86, side:THREE.DoubleSide });
+  // v1.3b D 追加微调：specular 由 0x7fb8d0 再压暗到 0x142f3e。按单改到 0x7fb8d0 时
+  // 外部视角中央白斑仅由亮度 232.7 降到 228（几乎未减），实测白斑来自海面镜面反射；
+  // 压暗后峰值 210、无 >215 像素，保留柔和波光但不再发白。
+  const seaMat = new THREE.MeshPhongMaterial({ color:0x196484, specular:0x142f3e, shininess:65, transparent:true, opacity:.86, side:THREE.DoubleSide });
+  // 船舱防进水：海面覆盖全场，敞口船舱的视线会先撞到海面(y≈0)再撞到舱底(y=-.25)，
+  // 波峰时看起来像"水漫进船舱"。片元级剔除船体局部投影内的海面，洞随船体变换移动，
+  // 船外海面保持完整；浮力物理与所有手感参数一律不动。
+  const seaBoatInv = { value: new THREE.Matrix4() };
+  seaMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uSeaBoatInv = seaBoatInv;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSeaWorld;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vSeaWorld = (modelMatrix * vec4(transformed,1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSeaWorld;\nuniform mat4 uSeaBoatInv;\nfloat seaHullW(float z){\n  if(z < -2.6) return mix(.12,.55,(z+3.2)/.6);\n  if(z < -1.8) return mix(.55,.95,(z+2.6)/.8);\n  if(z < -.6)  return mix(.95,1.12,(z+1.8)/1.2);\n  if(z < .8)   return 1.12;\n  if(z < 1.8)  return mix(1.12,1.0,(z-.8)/1.0);\n  if(z < 2.2)  return mix(1.0,.85,(z-1.8)/.4);\n  return 0.0;\n}')
+      .replace('void main() {', 'void main() {\n  vec3 seaLocal = (uSeaBoatInv * vec4(vSeaWorld,1.0)).xyz;\n  if (seaLocal.z > -3.2 && seaLocal.z < 2.2 && abs(seaLocal.x) < seaHullW(seaLocal.z)*.80) discard;');
+  };
   scene.add(new THREE.Mesh(seaGeo, seaMat));
-  const deepMat = new THREE.MeshBasicMaterial({ color:0x0e4a68 });
+  const deepMat = new THREE.MeshBasicMaterial({ color:0x0a3a56 });
   const deepSea = new THREE.Mesh(new THREE.PlaneGeometry(SEA_SIZE,SEA_SIZE),deepMat);
   deepSea.rotation.x=-Math.PI/2; deepSea.position.y=-6; scene.add(deepSea);
+  // v1.3 T3 水下景深：半透明深蓝平面，位于鱼群(y=-1~-3)下方、deepSea(y=-6)上方；
+  // depthWrite:false + 默认深度测试，鱼/浮标为不透明先绘制，故不会被洗白或遮挡
+  const depthPlane = new THREE.Mesh(new THREE.PlaneGeometry(SEA_SIZE,SEA_SIZE),
+    new THREE.MeshBasicMaterial({ color:0x0a3550, transparent:true, opacity:.18, side:THREE.DoubleSide, depthWrite:false }));
+  depthPlane.rotation.x=-Math.PI/2; depthPlane.position.y=-5.2; scene.add(depthPlane);
   function updateSea(t) {
     const a=seaPos.array;
     for (let i=0;i<seaPos.count;i++) a[i*3+1]=waveH(seaBase[i*3],seaBase[i*3+2],t);
     seaPos.needsUpdate=true; seaGeo.computeVertexNormals();
   }
-  const SEA_DAY=new THREE.Color(0x2b7fa8), SEA_NIGHT=new THREE.Color(0x0f2f4d);
-  const DEEP_DAY=new THREE.Color(0x0e4a68), DEEP_NIGHT=new THREE.Color(0x061c30);
+  const SEA_DAY=new THREE.Color(0x196484), SEA_NIGHT=new THREE.Color(0x0f2f4d);
+  const DEEP_DAY=new THREE.Color(0x0a3a56), DEEP_NIGHT=new THREE.Color(0x061c30);
+  // 雾色与 scene.fog 初值 0x8fbdd2 同步，昼夜平滑过渡
+  const FOG_DAY=new THREE.Color(0x8fbdd2), FOG_NIGHT=new THREE.Color(0x14294a);
 
   // ============ 物理世界 ============
   const world = new CANNON.World();
@@ -540,25 +694,164 @@
 
   // ============ 船 / 竿 / 浮漂 ============
   const boatGroup=new THREE.Group(); scene.add(boatGroup);
+  // v1.3 T1：V 形船壳重做。7 站位手写 BufferGeometry，全部部件挂 boatGroup；
+  // 删掉原整块亮米色平面 / 方块船体 / 4 棱锥船头 / 两条舷墙 Box；物理体与层级一律不动。
   (function buildBoat(){
-    const wood=new THREE.MeshLambertMaterial({color:0x8b623c}), dark=new THREE.MeshLambertMaterial({color:0x5c4129}), inner=new THREE.MeshLambertMaterial({color:0xa8855c});
-    const hull=new THREE.Mesh(new THREE.BoxGeometry(2.3,.7,4.4),wood); hull.position.y=-.3; boatGroup.add(hull);
-    const bow=new THREE.Mesh(new THREE.CylinderGeometry(.05,1.16,2.1,4,1,true),wood);
-    bow.rotation.x=-Math.PI/2; bow.rotation.y=Math.PI/4; bow.position.set(0,-.22,-2.95); bow.scale.set(1,.55,1); boatGroup.add(bow);
-    const floor=new THREE.Mesh(new THREE.BoxGeometry(1.9,.08,3.7),inner); floor.position.y=.06; boatGroup.add(floor);
-    [-1.06,1.06].forEach(x=>{const s=new THREE.Mesh(new THREE.BoxGeometry(.16,.48,4.1),dark);s.position.set(x,.18,0);boatGroup.add(s);});
-    const t=new THREE.Mesh(new THREE.BoxGeometry(2.2,.6,.16),dark); t.position.set(0,.16,2.1); boatGroup.add(t);
-    const seat=new THREE.Mesh(new THREE.BoxGeometry(1.9,.1,.42),dark); seat.position.set(0,.38,1.15); boatGroup.add(seat);
-    const lampMesh=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xffd58a}));
-    lampMesh.position.set(-.8,.75,-1.5); boatGroup.add(lampMesh);
+    const wood=new THREE.MeshLambertMaterial({color:0x6b4a2f,flatShading:true,side:THREE.FrontSide});
+    const liner=new THREE.MeshLambertMaterial({color:0x243239,flatShading:true,side:THREE.BackSide});
+    const dark=new THREE.MeshLambertMaterial({color:0x39281a});
+    const inner=new THREE.MeshLambertMaterial({color:0x77583a});
+    const bilge=new THREE.MeshBasicMaterial({color:0x3a2c20,side:THREE.DoubleSide});
+    const ribMat=new THREE.MeshLambertMaterial({color:0x5a4028});
+    const plate=new THREE.MeshLambertMaterial({color:0x39281a,side:THREE.DoubleSide});
+    const ropeMat=new THREE.MeshLambertMaterial({color:0x8a6a45});
+    const orange=new THREE.MeshLambertMaterial({color:0xe07a3c});
+    const white=new THREE.MeshLambertMaterial({color:0xf2f0e6});
+    const barrelMat=new THREE.MeshLambertMaterial({color:0x3f2c1d});
+
+    // 7 个站位：z、半宽、舷缘高度 sy。截面 左舷缘(-w,sy) → 左折角(-.72w,-.18) → 龙骨(0,-.5)
+    // → 右折角(.72w,-.18) → 右舷缘(w,sy)：船头/船尾舷缘上翘、侧壁向龙骨内收（外飘），
+    // 下半仍为 V 形龙骨，侧视能看出小渔船轮廓。
+    const ST=[[-3.2,.12,.64],[-2.6,.55,.52],[-1.8,.95,.44],[-.6,1.12,.42],[.8,1.12,.42],[1.8,1.0,.46],[2.2,.85,.50]];
+    const pos=[],idx=[];
+    ST.forEach(([z,w,sy])=>{ pos.push(-w,sy,z, -.72*w,-.18,z, 0,-.5,z, .72*w,-.18,z, w,sy,z); });
+    for(let i=0;i<ST.length-1;i++)for(let j=0;j<4;j++){
+      const a=i*5+j,b=(i+1)*5+j;
+      idx.push(a,a+1,b+1, a,b+1,b);
+    }
+    const hullGeo=new THREE.BufferGeometry();
+    hullGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    hullGeo.setIndex(idx); hullGeo.computeVertexNormals();
+    // 外表面木色 / 内表面暗色：同一几何按 FrontSide / BackSide 分离，
+    // 游戏内俯视不再是一整块亮面，外部侧视仍是木色船壳。
+    boatGroup.add(new THREE.Mesh(hullGeo,wood));
+    boatGroup.add(new THREE.Mesh(hullGeo,liner));
+    // 艏封板（按首站截面扇形闭合）+ 三角艏板（水平甲板）
+    const bow=[[-ST[0][1],ST[0][2]],[-.72*ST[0][1],-.18],[0,-.5],[.72*ST[0][1],-.18],[ST[0][1],ST[0][2]]];
+    const capPos=[];
+    for(let k=1;k<bow.length-1;k++)capPos.push(bow[0][0],bow[0][1],ST[0][0], bow[k][0],bow[k][1],ST[0][0], bow[k+1][0],bow[k+1][1],ST[0][0]);
+    const cap=new THREE.BufferGeometry();
+    cap.setAttribute('position',new THREE.Float32BufferAttribute(capPos,3));
+    // v1.3b 追加微调：艏封板改用暗色舱内材质，与内壁同色，避免视角正中形成深色「柱子」
+    cap.computeVertexNormals(); boatGroup.add(new THREE.Mesh(cap,bilge));
+    const deck=new THREE.BufferGeometry();
+    deck.setAttribute('position',new THREE.Float32BufferAttribute([0,.66,-3.2, -ST[1][1],ST[1][2],-2.6, ST[1][1],ST[1][2],-2.6],3));
+    deck.computeVertexNormals(); boatGroup.add(new THREE.Mesh(deck,plate));
+    // 暗色舱内底：沿 7 站位按船壳内宽收放（等宽 1.8×4.2 Box 会在尖艏/尾部穿出船壳）
+    const flPos=[],flIdx=[];
+    ST.forEach(([z,w])=>{ const hw=.672*w; flPos.push(-hw,-.25,z, hw,-.25,z); });
+    for(let i=0;i<ST.length-1;i++){
+      const a=i*2,b=(i+1)*2;
+      flIdx.push(a,b,b+1, a,b+1,a+1);
+    }
+    const flGeo=new THREE.BufferGeometry();
+    flGeo.setAttribute('position',new THREE.Float32BufferAttribute(flPos,3));
+    flGeo.setIndex(flIdx); flGeo.computeVertexNormals();
+    boatGroup.add(new THREE.Mesh(flGeo,bilge));
+
+    // 舷缘护木：左右各 6 段 Cylinder(.055) 顺站位折线连接
+    function rail(p0,p1,r,mat){
+      const v0=new THREE.Vector3(p0[0],p0[1],p0[2]), v1=new THREE.Vector3(p1[0],p1[1],p1[2]);
+      const d=new THREE.Vector3().subVectors(v1,v0);
+      const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),6),mat);
+      m.position.copy(v0).add(v1).multiplyScalar(.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());
+      boatGroup.add(m);
+    }
+    for(let i=0;i<ST.length-1;i++){
+      const [z0,w0,sy0]=ST[i],[z1,w1,sy1]=ST[i+1];
+      rail([-w0,sy0,z0],[-w1,sy1,z1],.055,dark);
+      rail([ w0,sy0,z0],[ w1,sy1,z1],.055,dark);
+    }
+    // 左右两条纵向踏板
+    [-.62,.62].forEach(x=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.55,.06,3.4),inner); m.position.set(x,.02,-.2); boatGroup.add(m); });
+    // 中央窄踏板：盖住舱底中轴，避免第一人称视角出现一条突兀的纵向暗带
+    const centerPlank=new THREE.Mesh(new THREE.BoxGeometry(.48,.055,3.4),inner); centerPlank.position.set(0,.015,-.2); boatGroup.add(centerPlank);
+    // 5 道横向肋骨
+    [-2.2,-1.2,-.2,.8,1.6].forEach(z=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(1.7,.05,.07),ribMat); m.position.set(0,.06,z); boatGroup.add(m); });
+    // 2 条座板 + 4 根支撑
+    [.95,-.65].forEach(z=>{
+      const s=new THREE.Mesh(new THREE.BoxGeometry(1.9,.1,.4),ribMat); s.position.set(0,.38,z); boatGroup.add(s);
+      [-.72,.72].forEach(x=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.32,8),ribMat); c.position.set(x,.22,z); boatGroup.add(c); });
+    });
+    // 船头三角艏板上的系缆桩 + 小横杆：挪出画面中轴、缩小，避免像柱子插在船头
+    const cleat=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.16,8),dark); cleat.position.set(.5,.46,-2.75); boatGroup.add(cleat);
+    const cleatBar=new THREE.Mesh(new THREE.BoxGeometry(.18,.03,.03),dark); cleatBar.position.set(.5,.54,-2.75); boatGroup.add(cleatBar);
+    // 尾板：抬高加高以贴合上翘的船尾舷缘
+    const transom=new THREE.Mesh(new THREE.BoxGeometry(1.7,.6,.12),ribMat); transom.position.set(0,.2,2.15); boatGroup.add(transom);
+    // 缆绳圈（平放）
+    const coil=new THREE.Mesh(new THREE.TorusGeometry(.22,.04,8,20),ropeMat);
+    coil.rotation.x=-Math.PI/2; coil.position.set(.72,.1,-1.55); boatGroup.add(coil);
+    // 2 个橙白浮球挂舷侧
+    [[-1.02,.32,-.6],[1.02,.32,.6]].forEach(([x,y,z])=>{
+      const ball=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),orange); ball.position.set(x,y,z); boatGroup.add(ball);
+      const band=new THREE.Mesh(new THREE.TorusGeometry(.13,.028,6,16),white);
+      band.rotation.x=-Math.PI/2; band.position.set(x,y,z); boatGroup.add(band);
+    });
+    // 木桶 + 2 道箍
+    const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.34,12),barrelMat); barrel.position.set(-.72,.2,1.45); boatGroup.add(barrel);
+    [.12,.28].forEach(y=>{
+      const hoop=new THREE.Mesh(new THREE.TorusGeometry(.265,.018,6,16),ropeMat);
+      hoop.rotation.x=-Math.PI/2; hoop.position.set(-.72,y,1.45); boatGroup.add(hoop);
+    });
+    // 船灯（小面积暖色点，非亮色大平面）
+    const lampMesh=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),new THREE.MeshBasicMaterial({color:0xffd58a}));
+    lampMesh.position.set(-.8,.6,-1.5); boatGroup.add(lampMesh);
   })();
   const rodGroup=new THREE.Group(); rodGroup.position.set(.56,-.5,-1.35); rodGroup.rotation.set(-.12,-.32,-.16); camera.add(rodGroup);
+  // v1.3 T2：竿身 4 段渐变 + 软木握把 + 5 导环 + 纺车轮。
+  // a/b/dir/len/q 决定全部部件沿竿轴摆放；rodGroup 变换、rodTipLocal、getRodTip() 一律不动。
   (function buildRod(){
-    const a=new THREE.Vector3(0,0,0), b=new THREE.Vector3(-.18,.62,-3.1), dir=new THREE.Vector3().subVectors(b,a);
-    const rod=new THREE.Mesh(new THREE.CylinderGeometry(.006,.035,dir.length(),8),new THREE.MeshLambertMaterial({color:0x242b30}));
-    rod.position.copy(a).add(b).multiplyScalar(.5); rod.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize()); rodGroup.add(rod);
-    const reel=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.075,14),new THREE.MeshLambertMaterial({color:0xc09a5d}));
-    reel.rotation.z=Math.PI/2; reel.position.set(.02,.08,.18); rodGroup.add(reel);
+    const a=new THREE.Vector3(0,0,0), b=new THREE.Vector3(-.18,.62,-3.1);
+    const dir=b.clone().sub(a), len=dir.length();
+    const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());
+    const mDark=new THREE.MeshLambertMaterial({color:0x2b3138});
+    const mCork=new THREE.MeshLambertMaterial({color:0xb08a5a});
+    const mBlue=new THREE.MeshLambertMaterial({color:0x213b4d});
+    const mGold=new THREE.MeshLambertMaterial({color:0xc9a24a});
+    const mMetal=new THREE.MeshPhongMaterial({color:0xd9e2e8,shininess:90,specular:0xffffff});
+    const mSilver=new THREE.MeshPhongMaterial({color:0xb9c6cf,shininess:80,specular:0xffffff});
+    const mPlate=new THREE.MeshLambertMaterial({color:0x2d4a5e});
+    const mGrey=new THREE.MeshLambertMaterial({color:0x8d9aa3});
+    const mLine=new THREE.MeshLambertMaterial({color:0xe8eef2});
+    // 部件：position = a + dir*t，quaternion.copy(q)，柱体 +Y 端朝竿尖
+    function part(geo,mat,t){
+      const m=new THREE.Mesh(geo,mat);
+      m.position.copy(a).addScaledVector(dir,t);
+      m.quaternion.copy(q);
+      rodGroup.add(m); return m;
+    }
+    // 4 段渐变竿身：0~.12 深碳灰 / .12~.30 软木 / .30~.68 与 .68~1 海竿蓝灰
+    // v1.3 第二轮比例调优：竿身/环/纺车轮整体缩细约 45%，消除第一人称「炮管」感。
+    // a/b/dir/len/q、各部件 t、quaternion.copy(q) 全不动，竿尖端点仍落在 b。
+    part(new THREE.CylinderGeometry(.030,.030,len*.12,12),mDark,.06);
+    part(new THREE.CylinderGeometry(.028,.034,len*.18,12),mCork,.21);
+    part(new THREE.CylinderGeometry(.014,.028,len*.38,10),mBlue,.49);
+    part(new THREE.CylinderGeometry(.005,.014,len*.32,10),mBlue,.84);
+    // 环类：Torus 默认法线 +Z，几何预旋转到 +Y，再由 q 对齐 dir → 环面垂直于竿轴
+    function ringGeo(r,tube){ const g=new THREE.TorusGeometry(r,tube,6,12); g.rotateX(-Math.PI/2); return g; }
+    // 3 道握把防滑纹（软木段）+ 2 道金箍（按该处竿径取值，保证不被竿身吞掉）
+    [.16,.22,.28].forEach(t=>part(ringGeo(.032,.006),mCork,t));
+    part(ringGeo(.030,.005),mGold,.30);
+    part(ringGeo(.018,.005),mGold,.68);
+    // 5 个导线环，末端 .028
+    [.55,.70,.82,.92].forEach(t=>part(ringGeo(.024,.006),mMetal,t));
+    part(ringGeo(.028,.006),mMetal,1);
+    // 纺车轮：t≈.20，整体向下偏移 -.07；轮轴与竿同向（q）
+    const reel=new THREE.Group();
+    reel.position.copy(a).addScaledVector(dir,.20); reel.position.y-=.07;
+    reel.quaternion.copy(q); rodGroup.add(reel);
+    function rp(geo,mat,x,y,z,rotX){
+      const m=new THREE.Mesh(geo,mat);
+      m.position.set(x,y,z); if(rotX)m.rotation.x=rotX;
+      reel.add(m); return m;
+    }
+    rp(new THREE.BoxGeometry(.022,.10,.022),mDark,0,.055,0);                      // 轮脚
+    rp(new THREE.CylinderGeometry(.072,.072,.06,20),mSilver,0,0,0);              // 银色线杯
+    rp(new THREE.CylinderGeometry(.086,.086,.010,20),mPlate,0,.042,0);           // 深蓝挡板（置于线杯后侧，银色线杯朝向玩家）
+    rp(new THREE.BoxGeometry(.11,.016,.016),mGrey,.085,-.06,0);                   // 摇柄
+    rp(new THREE.SphereGeometry(.024,8,8),mGrey,.14,-.06,0);                      // 摇柄握球
+    [-.03,0,.03].forEach(y=>rp(new THREE.TorusGeometry(.068,.004,6,20),mLine,0,y,0,-Math.PI/2)); // 3 圈绕线
   })();
   const rodTipLocal=new THREE.Vector3(-.18,.62,-3.1), rodTipWorld=new THREE.Vector3();
   function getRodTip(){ camera.updateMatrixWorld(true); return rodGroup.localToWorld(rodTipLocal.clone()); }
@@ -570,6 +863,41 @@
     const s=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.2,6),new THREE.MeshLambertMaterial({color:0x222})); s.position.y=.17;
     bobber.add(r,w,s); bobber.visible=false; scene.add(bobber);
   })();
+  // ============ 钓点浮标：3 个 Group，切换只改材质/缩放，不重建 mesh ============
+  const BUOY_WHITE=new THREE.Color(0xffffff), BUOY_BLACK=new THREE.Color(0x000000);
+  const spotBuoys=[];
+  (function buildSpotBuoys(){
+    SPOTS.forEach((sp,i)=>{
+      const g=new THREE.Group();
+      const ball=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshLambertMaterial({color:sp.color}));
+      ball.position.y=.18; g.add(ball);
+      const cone=new THREE.Mesh(new THREE.ConeGeometry(.26,.6,10),new THREE.MeshLambertMaterial({color:sp.color}));
+      cone.position.y=.55; g.add(cone);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.5,6),new THREE.MeshLambertMaterial({color:0xdfeaf2}));
+      pole.position.y=.95; g.add(pole);
+      const halo=new THREE.Mesh(new THREE.RingGeometry(.42,.54,32),
+        new THREE.MeshBasicMaterial({color:sp.color,side:THREE.DoubleSide,fog:false,depthWrite:false}));
+      halo.rotation.x=-Math.PI/2; halo.position.y=.06; g.add(halo);
+      g.position.set(sp.x,0,sp.z); scene.add(g);
+      spotBuoys.push({group:g,halo,parts:[ball,cone],pole,i});
+    });
+  })();
+  function updateSpotBuoys(dt){
+    const t=clock.elapsedTime, pulse=Math.sin(t*2.4);
+    for(let i=0;i<spotBuoys.length;i++){
+      const b=spotBuoys[i], sp=SPOTS[i], sel=(save.spot===i), unlocked=spotUnlocked(i,save.reputation);
+      b.group.position.y=waveH(sp.x,sp.z,t);
+      b.group.scale.setScalar(sel?1.28:1);
+      b.parts.forEach(m=>{
+        m.material.color.setHex(unlocked?sp.color:0x44525c);
+        if(sel)m.material.color.lerp(BUOY_WHITE,.25);
+      });
+      b.pole.material.color.setHex(unlocked?0xdfeaf2:0x39464e);
+      b.halo.material.color.setHex(unlocked?sp.color:0x39464e);
+      b.halo.material.color.lerp(sel?BUOY_WHITE:BUOY_BLACK,sel?(.18+Math.max(0,pulse)*.12):.28);
+      b.halo.scale.setScalar(sel?(1+.12*pulse):1);
+    }
+  }
   const LINE_N=26, lineGeo=new THREE.BufferGeometry(), lineArr=new Float32Array(LINE_N*3);
   lineGeo.setAttribute('position',new THREE.BufferAttribute(lineArr,3));
   const fishLine=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));
@@ -617,13 +945,29 @@
   })();
 
   // ============ 鱼群 ============
-  function timeMatch(sp){ return sp.time==='both' || sp.time===(currentIsNight?'night':'day'); }
+  function timeMatch(sp){
+    if(sp.time==='both')return true;
+    const cur=currentIsNight?'night':'day';
+    if(sp.time===cur)return true;
+    // 礁区：额外放行夜行鱼（白昼鱼仍正常入池），补齐夜行图鉴
+    return (SPOTS[save.spot]||SPOTS[0]).id===1 && sp.time==='night';
+  }
+  // 钓点权重：普通 ×commonMul；稀有及以上 ×rareMul；礁区夜行鱼 ×nightMul；深水大鱼 ×bigMul
+  function spotWeight(sp){
+    const s=SPOTS[save.spot]||SPOTS[0];
+    let w=(sp.rarity==='普通')?s.commonMul:s.rareMul;
+    if(s.id===1 && sp.time==='night')w*=s.nightMul;
+    if(s.id===2 && sp.reqLine>=3)w*=s.bigMul;
+    return w;
+  }
   function pickSpecies(boostRare){
-    const pool=SPECIES.filter(timeMatch);
-    let total=pool.reduce((s,f)=>s+f.weight*(boostRare&&(f.rarity==='稀有'||f.rarity==='珍稀'||f.rarity==='传说')?4:1),0);
+    const rare=f=>(f.rarity==='稀有'||f.rarity==='珍稀'||f.rarity==='传说');
+    const w=f=>f.weight*spotWeight(f)*(boostRare&&rare(f)?4:1);
+    const pool=SPECIES.filter(f=>timeMatch(f)&&w(f)>0);
+    let total=pool.reduce((s,f)=>s+w(f),0);
     let r=Math.random()*total;
-    for(const f of pool){ r-=f.weight*(boostRare&&(f.rarity==='稀有'||f.rarity==='珍稀'||f.rarity==='传说')?4:1); if(r<=0)return f; }
-    return pool[0];
+    for(const f of pool){ r-=w(f); if(r<=0)return f; }
+    return pool[0]||SPECIES[0];
   }
   // 真实鱼种形态参数表：prof = [位置0尾~1头, 半高, 半宽, 中线偏移]
   const FISH_FORM={
@@ -753,10 +1097,24 @@
     g.userData.tailPivot=tp;
     return g;
   }
+  // v1.3 T4：按 sp.id 缓存模板 Group，clone(true) 复用 geometry/material。
+  // night=sp.time==='night' 按鱼种固定，缓存键只需 sp.id。
+  // 坑：r128 的 Object3D.copy 用 JSON.parse(JSON.stringify(userData))，模板的 tailPivot 是
+  // 含 parent 循环引用的 Group → 缓存前必须命名后置 null，clone 后按名字找回。
+  // 坑：buildTank() 的 dispose 会销毁 tankGroup 内所有 geometry/material，故它里面仍用
+  // buildFishModel(sp) 独立构建，绝不能改用缓存模板；removeFish() 也只 scene.remove 不 dispose。
+  const fishTemplates={};
   function makeFishMesh(sp,forViewer){
-    const g=buildFishModel(sp);
+    let tpl=fishTemplates[sp.id];
+    if(!tpl){
+      tpl=buildFishModel(sp);
+      tpl.userData.tailPivot.name='tailPivot';
+      tpl.userData.tailPivot=null;
+      fishTemplates[sp.id]=tpl;
+    }
+    const g=tpl.clone(true);
+    g.userData.tailPivot=g.getObjectByName('tailPivot');
     if(!forViewer)g.scale.setScalar(sp.size);
-    g.userData.tailPivot=g.userData.tailPivot;
     return g;
   }
   const fishes=[];
@@ -770,10 +1128,10 @@
     mesh.position.copy(f.pos); scene.add(mesh); fishes.push(f); return f;
   }
   function removeFish(f){ const i=fishes.indexOf(f); if(i>=0)fishes.splice(i,1); scene.remove(f.mesh); }
-  function repopulate(){
+  function repopulate(boost){
     fishes.slice().forEach(f=>{ if(f!==hookedFish&&f!==targetFish)removeFish(f); });
     schoolFish.forEach(removeFish); schoolFish.length=0;
-    for(let i=0;i<14;i++)spawnFish(true);
+    for(let i=0;i<14;i++)spawnFish(true, boost ? pickSpecies(true) : undefined);
   }
   repopulate();
 
@@ -819,19 +1177,20 @@
   // ============ 游戏状态 ============
   const S={READY:'ready',CAST:'cast',WAIT:'wait',BITE:'bite',FIGHT:'fight',LAND:'land'};
   let state=S.READY, started=false;
-  let score=save.score, casts=save.casts, catches=save.catches||[], bestWeight=0, bestName='—';
+  let score=save.score, casts=save.casts, catches=save.catches||[];
   let timer=0,biteTime=0,castT=0;
   const castFrom=new THREE.Vector3(),castTo=new THREE.Vector3();
   let hookedSpec=null,fishBody=null,lineSpring=null;
   let tension=45,dangerT=0,slackT=0,progress=0,fightDist0=1;
+  let surgeT=0, noBreakStreak=0; // 驱鲨弹急速收线剩余秒 / 不断线连钓计数
   let dashTimer=0,dashLeft=0,dashDir=1,keyLeft=false,keyRight=false,reeling=false;
   let landT=0,landObj=null;
   // 昼夜
-  let dayTime=.12, nightAmt=0, lastSkyUpdate=-1;
+  let dayTime=(((save.dayTime||0)%1+1)%1), nightAmt=currentIsNight?1:0, lastSkyUpdate=-1, daySaveT=0;
   // 鱼群
   let schoolActive=false, schoolLeft=0, schoolTimer=26+Math.random()*14;
   // 鲨鱼
-  let sharkActive=false, sharkLeft=0, sharkTimer=100+Math.random()*50, sharkPhase='', sharkCutT=0, sharkTarget=new THREE.Vector3();
+  let sharkActive=false, sharkLeft=0, sharkTimer=100+Math.random()*50, sharkPhase='', sharkWarnT=0, sharkCutT=0, sharkTarget=new THREE.Vector3();
 
   const el=id=>document.getElementById(id);
   const promptEl=el('prompt');
@@ -859,10 +1218,12 @@
     el('safeZone').style.width=Math.max(12,lineMax()*.78-26)+'%';
   }
   refreshStats(); refreshGearUI();
+  el('timeChip').textContent=currentIsNight?'🌙 夜晚':'☀ 白昼';
 
   // ============ 昼夜 / 鱼群 / 鲨鱼 ============
   function setTime(v){
     dayTime=(v%1+1)%1;
+    save.dayTime=dayTime; persist();
     const n=dayTime>=.5;
     if(n!==currentIsNight){
       currentIsNight=n; repopulate();
@@ -871,11 +1232,14 @@
     }
   }
   function updateDayNight(dt){
-    dayTime=(dayTime+dt/720)%1;
+    dayTime=(dayTime+dt/240)%1;
+    daySaveT+=dt;
+    if(daySaveT>=10){ daySaveT=0; save.dayTime=dayTime; persist(); }
     const n=dayTime>=.5;
     if(n!==currentIsNight){
       currentIsNight=n; repopulate();
       el('timeChip').textContent=n?'🌙 夜晚':'☀ 白昼';
+      save.dayTime=dayTime; persist();
       showToast(n?'夜幕降临 · 夜行鱼种出没':'天亮了 · 白昼鱼种出没');
     }
     nightAmt+=((n?1:0)-nightAmt)*Math.min(1,dt*1.4);
@@ -885,12 +1249,13 @@
     moon.position.set(-Math.cos(ang)*300,-Math.sin(ang)*150+20,-300);
     sun.visible=nightAmt<.9; moon.visible=nightAmt>.1;
     starMat.opacity=nightAmt*.9;
-    hemi.intensity=1.0-nightAmt*.65;
-    dirLight.intensity=1.05-nightAmt*.9;
+    // 白昼降亮（.85 / .88）；衰减系数同步调整，使夜间强度仍为 .35 / .15，不把夜间调黑
+    hemi.intensity=.85-nightAmt*.5;
+    dirLight.intensity=.88-nightAmt*.73;
     dirLight.color.setHex(nightAmt>.5?0xbdd4ff:0xffedcf);
     seaMat.color.copy(SEA_DAY).lerp(SEA_NIGHT,nightAmt);
     deepMat.color.copy(DEEP_DAY).lerp(DEEP_NIGHT,nightAmt);
-    scene.fog.color.setHex(nightAmt>.5?0x14294a:0xa9cee0);
+    scene.fog.color.copy(FOG_DAY).lerp(FOG_NIGHT,nightAmt);
     boatLamp.intensity=nightAmt*2.2;
     el('compass').textContent=(n?'夜航':'白昼')+' · 海况：中浪';
   }
@@ -931,13 +1296,13 @@
   }
   function startShark(){
     if(sharkActive)return;
-    sharkActive=true; sharkLeft=9+Math.random()*4; sharkPhase='hunt'; sharkCutT=0;
+    sharkActive=true; sharkLeft=12+Math.random()*4; sharkPhase='warn'; sharkWarnT=3; sharkCutT=0;
     shark.position.set((Math.random()>.5?1:-1)*(10+Math.random()*5),-.62,-16-Math.random()*6);
     shark.rotation.y=shark.position.x>0?Math.PI:0; // 出场的头朝向画面内侧
     pickSharkWaypoint();
     shark.visible=true;
     endSchool(); schoolTimer=35+Math.random()*25;
-    const msg=state===S.FIGHT?'鲨鱼盯上了你的猎物！':'鲨鱼来袭！鱼群四散';
+    const msg=state===S.FIGHT?'⚠ 背鳍浮现！3 秒后扑向猎物，按 F 抢收':'⚠ 背鳍浮现！鲨鱼 3 秒后靠近';
     setPrompt(msg,'shark');
     fishes.forEach(f=>f.scare=8+Math.random()*3);
     beep(90,.5,'sawtooth',.05);
@@ -951,12 +1316,21 @@
   }
   function updateShark(dt){
     if(!sharkActive){
-      sharkTimer-=dt*(schoolActive?1.5:1);
+      sharkTimer-=dt*(schoolActive?1.5:1)*SPOTS[save.spot].sharkMul;
       if(sharkTimer<=0)startShark();
       return;
     }
     sharkLeft-=dt;
-    const fighting=state===S.FIGHT&&fishBody;
+    // 3s 预警：warn 阶段只巡游，不追鱼、不切线；结束切 hunt 并更新提示
+    if(sharkPhase==='warn'){
+      sharkWarnT-=dt;
+      if(sharkWarnT<=0){
+        sharkPhase='hunt'; sharkCutT=0;
+        setPrompt(state===S.FIGHT?'鲨鱼扑过来了！按 F 用驱鲨弹抢收':'鲨鱼开始巡游','shark');
+        beep(110,.4,'sawtooth',.05);
+      }
+    }
+    const fighting=state===S.FIGHT&&fishBody&&sharkPhase==='hunt';
     const tx=fighting?fishBody.position.x:sharkTarget.x;
     const tz=fighting?fishBody.position.z:sharkTarget.z;
     const dx=tx-shark.position.x, dz=tz-shark.position.z, dist=Math.hypot(dx,dz)||1;
@@ -973,17 +1347,25 @@
     shark.userData.tailPivot.rotation.y=Math.sin(clock.elapsedTime*7)*.55;
     if(!fighting&&dist<2.4)pickSharkWaypoint();
     if(fighting){
-      const d=Math.hypot(fishBody.position.x-shark.position.x,fishBody.position.z-shark.position.z);
-      sharkCutT+=dt;
-      if(d<2.6||sharkCutT>3.2){ cutByShark(); return; }
+      // 驱鲨弹急速收线期间：不累加 sharkCutT、不切线（免疫）
+      if(surgeT<=0){
+        const d=Math.hypot(fishBody.position.x-shark.position.x,fishBody.position.z-shark.position.z);
+        sharkCutT+=dt;
+        if(d<2.6||sharkCutT>3.2){ cutByShark(); return; }
+      }
     }
     if(sharkLeft<=0)endShark();
   }
   function cutByShark(){
-    setPrompt('鲨鱼咬断了鱼线！','shark');
+    // 按已完成进度返还金币：round(progress * .003 * score * 稀有倍率)
+    const sp=hookedSpec;
+    const back=Math.round(progress*.003*(sp?sp.score:0)*(sp?(RARITY_MULT[sp.rarity]||1):1));
+    if(back>0){ save.coins+=back; refreshStats(); }
+    setPrompt('鲨鱼咬断了鱼线！'+(back>0?('补偿 '+back+' 金币'):''),'shark');
     beep(80,.6,'sawtooth',.06);
     if(fishBody){world.removeBody(fishBody);fishBody=null;}
-    lineSpring=null; hookedFish=null;
+    lineSpring=null; hookedFish=null; surgeT=0;
+    noBreakStreak=0; if(!save.questDone[2])save.quests[2]=0; persist();
     el('fightWrap').classList.remove('show');
     state=S.CAST; setTimeout(reset,1200);
     sharkLeft=Math.min(sharkLeft,2.5);
@@ -991,11 +1373,22 @@
 
   // ============ 游戏流程 ============
   function cast(){
-    state=S.CAST; casts++; save.casts=casts; refreshStats(); persist();
+    // 诱饵：抛竿时消耗并重刷鱼群（boost），稀有权重 ×4
+    if(save.bait>0){
+      save.bait--; persist();
+      if(schoolActive)endSchool(); // 先复位鱼群标记再重刷（repopulate 内不可访问 schoolActive，TDZ）
+      repopulate(true);
+      showToast('诱饵已投放 · 稀有鱼增多');
+      beep(620,.14,'triangle',.05);
+    }
+    const sp=SPOTS[save.spot]||SPOTS[0];
+    state=S.CAST; casts++; save.casts=casts;
+    save.spotStats[save.spot]=(save.spotStats[save.spot]||0)+1;
+    refreshStats(); persist();
     castT=0; rodTipWorld.copy(getRodTip()); castFrom.copy(rodTipWorld);
-    castTo.set((Math.random()-.5)*7,.12,-7-Math.random()*6);
+    castTo.set(sp.x+(Math.random()-.5)*1.2,.12,sp.z+(Math.random()-.5)*1.2);
     bobber.position.copy(castFrom); bobber.visible=true; fishLine.visible=true;
-    setPrompt('抛竿中…'); beep(420,.12,'triangle',.035);
+    setPrompt('抛竿中 · '+sp.name); beep(420,.12,'triangle',.035);
   }
   function hookStart(){
     if(!targetFish){toWait();return;}
@@ -1010,21 +1403,28 @@
     const d=fishBody.position.vsub(anchorBody.position).length();
     lineSpring=new CANNON.Spring(anchorBody,fishBody,{restLength:Math.max(.8,d-.28),stiffness:24,damping:2.4});
     fightDist0=Math.max(2,d);
-    tension=44; dangerT=0; slackT=0; progress=0;
+    tension=44; dangerT=0; slackT=0; progress=0; surgeT=0;
     dashTimer=.8+Math.random()*1.2; dashLeft=0;
     el('fightWrap').classList.add('show');
-    setPrompt(hookedSpec.power>2.4?'大鱼上钩！小心鱼线':'鱼上钩了！稳住力度');
+    const rec=' · 推荐 Lv'+hookedSpec.reqLine+' 鱼线（当前 Lv'+save.line+'）';
+    setPrompt((hookedSpec.power>2.4?'大鱼上钩！':'鱼上钩了！')+rec);
     beep(760,.18,'square',.04);
   }
   function releaseFish(reason){
     if(fishBody){world.removeBody(fishBody);fishBody=null;}
     lineSpring=null; el('fightWrap').classList.remove('show'); hookedFish=null;
-    const msg=reason==='line'?'鱼线承受不住，崩断了！':'鱼脱钩跑了…';
+    let msg;
+    if(reason==='line'){
+      msg=(hookedSpec&&save.line<hookedSpec.reqLine)
+        ?('线太细了 · '+hookedSpec.name+'需要 Lv'+hookedSpec.reqLine+' 鱼线（当前 Lv'+save.line+'，按 U 升级）')
+        :'鱼线承受不住，崩断了！';
+    } else msg='鱼脱钩跑了…';
     setPrompt(msg,'bite'); beep(150,.32,'sawtooth',.035);
+    surgeT=0; noBreakStreak=0; if(!save.questDone[2])save.quests[2]=0; persist();
     state=S.CAST; setTimeout(reset,1200);
   }
   function land(){
-    state=S.LAND; landT=0;
+    state=S.LAND; landT=0; surgeT=0;
     el('fightWrap').classList.remove('show');
     setPrompt('拉上来了！');
     landObj=hookedFish; landObj.mesh.visible=true;
@@ -1034,10 +1434,12 @@
   }
   function showCatch(){
     const w=(hookedSpec.min+Math.random()*(hookedSpec.max-hookedSpec.min)).toFixed(1);
-    const pts=Math.round(hookedSpec.score*(.8+parseFloat(w)/hookedSpec.max*.5));
-    const coins=Math.round(pts*.6);
-    score+=pts; save.score=score; save.coins+=coins;
-    if(parseFloat(w)>bestWeight){bestWeight=parseFloat(w);bestName=w+' kg '+hookedSpec.name;}
+    const pts=Math.round(hookedSpec.score*(.6+parseFloat(w)/hookedSpec.max*.8));
+    const mul=RARITY_MULT[hookedSpec.rarity]||1;
+    const coins=Math.round(pts*.6*mul);
+    score+=pts; save.score=score; save.reputation=score; save.coins+=coins;
+    const isRecord=parseFloat(w)>(save.bestWeight||0);
+    if(isRecord){ save.bestWeight=parseFloat(w); save.bestName=w+' kg '+hookedSpec.name; }
     const rec=save.collection[hookedSpec.id]||{count:0,max:0};
     const isNew=rec.count===0;
     rec.count++; rec.max=Math.max(rec.max,parseFloat(w)); save.collection[hookedSpec.id]=rec;
@@ -1055,9 +1457,11 @@
     tb.disabled=!fit.ok; tb.title=fit.why||'';
     tb.textContent=fit.ok?('放入鱼缸 · '+lenCm+' cm'):
       (lenCm>tankSpec().maxLen?'太大 · 需升级鱼缸':'鱼缸已满 · 请放生');
-    el('catchExtra').textContent=(isNew?'★ 新图鉴 · ':'')+'获得 '+coins+' 金币 · 体长 '+lenCm+' cm';
+    el('catchExtra').textContent=(isNew?'★ 新图鉴 · ':'')+(isRecord?'🏆 破纪录！· ':'')+
+      '获得 '+coins+' 金币 · 声望 Lv'+repLevel()+' · 体长 '+lenCm+' cm · '+SPOTS[save.spot].name;
     el('catchOverlay').classList.remove('hidden');
     if(isNew)showToast('新图鉴：'+hookedSpec.name);
+    onCatchQuests(hookedSpec);
     if(landObj){removeFish(landObj);landObj=null;}
     hookedFish=null;
   }
@@ -1066,8 +1470,9 @@
     box.innerHTML=catches.length?catches.slice(0,8).map(c=>`<div class="logRow"><span>${c.name} <small style="color:#7d9daf">${c.w}kg</small></span><span>+${c.pts}</span></div>`).join(''):'<div class="empty">还没有收获，加油！</div>';
   }
   function toWait(){
-    state=S.WAIT; timer=schoolActive?(.5+Math.random()*1.2):(2+Math.random()*4.5);
-    setPrompt(schoolActive?'鱼群在附近，咬钩会很快…':'等待鱼儿咬钩…');
+    const sp=SPOTS[save.spot]||SPOTS[0];
+    state=S.WAIT; timer=(schoolActive?(.5+Math.random()*1.2):(2+Math.random()*4.5))*sp.waitMul;
+    setPrompt((schoolActive?'鱼群在附近，咬钩会很快…':'等待鱼儿咬钩…')+' · '+sp.name);
     targetFish=null; fishes.forEach(f=>{if(!f.schoolMember){f.approaching=false;f.target=null;}});
   }
   function reset(){
@@ -1089,6 +1494,7 @@
   // ============ 拉扯物理 ============
   function updateFight(dt){
     if(!fishBody||!lineSpring)return;
+    if(surgeT>0)surgeT=Math.max(0,surgeT-dt);
     rodTipWorld.copy(getRodTip());
     anchorBody.position.set(rodTipWorld.x,rodTipWorld.y,rodTipWorld.z);
     dashTimer-=dt;
@@ -1113,8 +1519,14 @@
       // 非冲刺期按 A/D 也助力收线，让按键随时有反馈
       lineSpring.restLength=Math.max(.8,lineSpring.restLength-dt*1.0);
     }
-    if(reeling)lineSpring.restLength=Math.max(.8,lineSpring.restLength-dt*reelSpeed());
-    else lineSpring.restLength=Math.min(fightDist0,lineSpring.restLength+dt*.18);
+    // 绿区兑现：用上一帧 tension 得收线速度乘数（26~74 ×1.25，>74 ×0.85）
+    // 只作为收线速度乘数，不改 reelSpeed() 本身；红区额外让 restLength 缓慢回退（进度回退）
+    const band=tension>74?.85:(tension>=26?1.25:1);
+    const surgeMul=surgeT>0?2.6:1;
+    if(reeling){
+      lineSpring.restLength=Math.max(.8,lineSpring.restLength-dt*reelSpeed()*band*surgeMul);
+      if(tension>74)lineSpring.restLength=Math.min(fightDist0,lineSpring.restLength+dt*reelSpeed()*1.1);
+    } else lineSpring.restLength=Math.min(fightDist0,lineSpring.restLength+dt*.18);
     lineSpring.applyForce();
     const ab=fishBody.position.vsub(anchorBody.position);
     const dist=ab.length();
@@ -1134,7 +1546,7 @@
     if(tension>lineMax()){dangerT+=dt;beep(160,.06,'sawtooth',.02);}else dangerT=Math.max(0,dangerT-dt*1.6);
     if(tension<9)slackT+=dt; else slackT=0;
     if(dangerT>.8){releaseFish('line');return;}
-    if(slackT>2.6){releaseFish('slack');return;}
+    if(slackT>1.2){releaseFish('slack');return;}
     if(progress>=99.5)land();
   }
 
@@ -1167,7 +1579,8 @@
     }else if(state===S.BITE){
       biteTime+=dt;
       bobber.position.y=waveH(bobber.position.x,bobber.position.z,clock.elapsedTime)-.18+Math.sin(biteTime*28)*.1;
-      if(biteTime>1.6){
+      const biteWin=casts<=3?2.8:2.2;
+      if(biteTime>biteWin){
         setPrompt('错过啦，鱼跑了…');
         if(targetFish){targetFish.approaching=false;targetFish.target=null;}
         beep(160,.2,'sawtooth',.03);state=S.CAST;setTimeout(reset,900);
@@ -1212,7 +1625,7 @@
   // 缸体、水草、鱼全部按真实 cm 建模（1 单位 = 10 cm），
   // 再整体等比归一化到固定视觉宽度，不同等级看起来协调且鱼/缸比例真实。
   const VIEW_W = 14, CAM_Z = 19;
-  let tRenderer=null,tScene=null,tCamera=null,tankGroup=null,tAnimate=[],tBubbles=[],tTime=0,tH=0,tInfoFish=null,tZoom=1;
+  let tRenderer=null,tScene=null,tCamera=null,tankGroup=null,tAnimate=[],tBubbles=[],tTime=0,tH=0,tInfoFish=null,tInfoLen=0,tZoom=1;
   function updateZoomUI(){
     const v=el('tankZoomVal'); if(v)v.textContent=Math.round(tZoom*100)+'%';
   }
@@ -1245,7 +1658,14 @@
   }
   function buildTank(){
     initTank();
-    if(tankGroup)tScene.remove(tankGroup);
+    if(tankGroup){
+      tScene.remove(tankGroup);
+      // 重建前释放旧 geometry/material，避免反复升级 / 放生导致内存增长
+      tankGroup.traverse(o=>{
+        if(o.geometry)o.geometry.dispose();
+        if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); }
+      });
+    }
     tankGroup=new THREE.Group(); tScene.add(tankGroup);
     tAnimate=[]; tBubbles=[];
     const S=tankSpec(), W=S.len/10, H=S.h/10, D=S.d/10; tH=H;
@@ -1356,6 +1776,7 @@
     el('tankSize').textContent=s.len+' × '+s.h+' × '+s.d+' cm';
     el('tankMaxLen').textContent='≤ '+s.maxLen+' cm';
     el('tankSlots').textContent=save.tank.length+' / '+s.slots;
+    el('tankRate').textContent=tankHourly()+' 金币 / h';
     el('tankChip').textContent='🐠 鱼缸 '+save.tank.length+'/'+s.slots;
     el('tankList').innerHTML=save.tank.length?save.tank.map((f,i)=>{
       const sp=SPECIES.find(x=>x.id===f.id); if(!sp)return '';
@@ -1365,8 +1786,10 @@
       const i=+b.dataset.release;
       const gone=save.tank.splice(i,1)[0];
       const sp=gone&&SPECIES.find(x=>x.id===gone.id);
+      const back=gone?releaseCoins(gone.len,sp?sp.rarity:'普通'):0;
+      if(back>0){save.coins+=back;refreshStats();}
       persist();renderTank();buildTank();
-      showToast(sp?sp.name+'已放生':'已放生');beep(420,.16,'sine',.04);
+      showToast((sp?sp.name:'鱼')+'已放生 · +'+back+' 金币');beep(420,.16,'sine',.04);
     }));
     const up=el('tankUpgrade');
     if(save.tankLevel>=TANK_LEVELS.length){
@@ -1377,7 +1800,7 @@
       up.disabled=save.coins<next.cost;
     }
   }
-  function openTank(){ renderTank(); openOverlay('tankOverlay'); buildTank(); }
+  function openTank(){ collectTank(); renderTank(); openOverlay('tankOverlay'); buildTank(); }
 
   // ============ 图鉴资料（无 3D 旋转） ============
   function openInfo(sp){
@@ -1387,14 +1810,17 @@
     el('infoPhoto').src=IMG_DIR+sp.id+'.png';
     el('infoLatin').textContent=LATIN[sp.id]||'—';
     el('infoTime').textContent=sp.time==='night'?'夜晚':'白天';
-    el('infoLen').textContent=sp.realLen+' cm';
     const rec=save.collection[sp.id]||{count:0,max:0};
+    // 体长口径与结算一致：fishLength(sp, rec.max||sp.min)，存入 tInfoLen 供放入鱼缸按钮使用
+    const lenCm=fishLength(sp,rec.max||sp.min);
+    tInfoLen=lenCm;
+    el('infoLen').textContent=lenCm+' cm';
     el('infoMax').textContent=rec.max?rec.max+' kg':'尚无记录';
     el('infoCount').textContent=rec.count+' 次';
     el('infoDesc').textContent=DESC[sp.id]||'';
-    const fit=tankFit(sp.realLen), btn=el('infoTankBtn');
+    const fit=tankFit(lenCm), btn=el('infoTankBtn');
     btn.disabled=!fit.ok;
-    btn.textContent=fit.ok?'放入鱼缸':(sp.realLen>tankSpec().maxLen?'太大 · 需升级鱼缸':'鱼缸已满');
+    btn.textContent=fit.ok?('放入鱼缸 · '+lenCm+' cm'):(lenCm>tankSpec().maxLen?'太大 · 需升级鱼缸':'鱼缸已满');
     btn.title=fit.why||'';
     closeOverlay('dexOverlay'); // 资料面板出现时图鉴先退出，避免两层叠加
     openOverlay('infoOverlay');
@@ -1433,9 +1859,81 @@
     lb.disabled=save.line>=5||save.coins<lc;
     refreshGearUI();
   }
+  function renderQuests(){
+    const names=['上鱼 3 尾','稀有及以上 1 尾','不断线连钓 2 尾'];
+    el('questRepTag').textContent='声望 Lv'+repLevel();
+    el('questCards').innerHTML=names.map((nm,i)=>{
+      const need=QUEST_NEED[i], cur=Math.min(need,save.quests[i]||0), done=!!save.questDone[i];
+      const rw=Math.round(QUEST_REWARD[i]*questMult());
+      const pips=Array.from({length:need},(_,k)=>'<div class="pip '+(k<cur?'on':'')+'"></div>').join('');
+      return '<div class="upCard"><h3>'+(i+1)+'. '+nm+' '+(done?'✅':'')+'</h3>'+
+        '<div class="desc">'+(done?'已完成 · 奖励已领取':('进度 '+cur+' / '+need))+'</div>'+
+        '<div class="pips">'+pips+'</div>'+
+        '<div class="statLine"><span>奖励</span><span>+'+rw+' 金币（含声望加成）</span></div></div>';
+    }).join('');
+    const doneN=save.questDone.filter(Boolean).length;
+    el('questBoxInfo').textContent=save.questBox
+      ? '🎁 补给箱已领取 · 三条委托全部完成，明天再见！'
+      : '三条全清可额外领取补给箱 +'+Math.round(120*questMult())+' 金币（'+doneN+'/3 已完成）';
+    el('baitOwn').textContent='×'+save.bait;
+    el('flareOwn').textContent='×'+save.flare;
+    el('buyBait').disabled=save.coins<30;
+    el('buyFlare').disabled=save.coins<50;
+    el('questChip').textContent='📜 委托 '+doneN+'/3'+(save.questBox?' 🎁':'');
+  }
+  function onCatchQuests(sp){
+    const q=save.quests;
+    q[0]=Math.min(QUEST_NEED[0],q[0]+1);
+    if(sp.rarity!=='普通')q[1]=Math.min(QUEST_NEED[1],q[1]+1);
+    noBreakStreak++; q[2]=Math.min(QUEST_NEED[2],Math.max(q[2],noBreakStreak));
+    let gained=0;
+    for(let i=0;i<3;i++){
+      if(!save.questDone[i]&&q[i]>=QUEST_NEED[i]){
+        save.questDone[i]=true; gained+=Math.round(QUEST_REWARD[i]*questMult());
+      }
+    }
+    if(save.questDone.every(Boolean)&&!save.questBox){
+      save.questBox=true; gained+=Math.round(120*questMult());
+    }
+    if(gained>0){ save.coins+=gained; showToast('委托奖励 +'+gained+' 金币'); }
+    persist(); refreshStats();
+    if(!el('questOverlay').classList.contains('hidden'))renderQuests();
+    else el('questChip').textContent='📜 委托 '+save.questDone.filter(Boolean).length+'/3';
+  }
+  // ============ 钓点面板 / 切换 ============
+  function renderSpots(){
+    const lv=repLevel();
+    el('spotRepTag').textContent='声望 Lv'+lv;
+    el('spotChip').textContent=SPOTS[save.spot].icon+' '+SPOTS[save.spot].name+' ▾';
+    el('spotCards').innerHTML=SPOTS.map((sp,i)=>{
+      const unlocked=spotUnlocked(i,save.reputation), selected=(save.spot===i);
+      let btn;
+      if(!unlocked)btn='<button class="btn" disabled>需声望 Lv'+sp.unlock+'（当前 Lv'+lv+'）</button>';
+      else if(selected)btn='<button class="btn" disabled>当前钓点 ✅</button>';
+      else btn='<button class="btn" data-spot="'+i+'">选择此钓点</button>';
+      return '<div class="upCard" style="flex:1 1 220px"><h3>'+sp.icon+' '+sp.name+(selected?' ✅':'')+'</h3>'+
+        '<div class="desc">'+(unlocked?('已解锁 · 声望 Lv'+sp.unlock):('未解锁 · 需声望 Lv'+sp.unlock))+' · 浮标 ('+sp.x+', '+sp.z+')</div>'+
+        sp.effects.map(e=>'<div class="statLine"><span>'+e+'</span></div>').join('')+
+        '<div class="statLine"><span>该钓点抛竿</span><span>'+(save.spotStats[i]||0)+' 次</span></div>'+
+        btn+'</div>';
+    }).join('');
+    el('spotCards').querySelectorAll('[data-spot]').forEach(b=>{
+      b.addEventListener('click',()=>selectSpot(+b.dataset.spot));
+    });
+  }
+  function selectSpot(i){
+    if(state!==S.READY){ showToast('收竿后再切换钓点'); return; }
+    const sp=SPOTS[i];
+    if(!sp)return;
+    if(!spotUnlocked(i,save.reputation)){ showToast('需声望 Lv'+sp.unlock); return; }
+    save.spot=i; persist();
+    renderSpots(); updateSpotBuoys(0);
+    showToast('已切换钓点 · '+sp.icon+' '+sp.name);
+    beep(680,.14,'sine',.05);
+  }
   function openOverlay(id){ PANELS.forEach(p=>{if(p!==id)closeOverlay(p);}); el(id).classList.remove('hidden'); }
   function closeOverlay(id){ el(id).classList.add('hidden'); }
-  const PANELS = ['dexOverlay','gearOverlay','tankOverlay','infoOverlay'];
+  const PANELS = ['dexOverlay','gearOverlay','tankOverlay','infoOverlay','questOverlay','spotOverlay'];
   function closeAllPanels(){ PANELS.forEach(id=>closeOverlay(id)); }
   function allPanelsHidden(){ return PANELS.every(id=>el(id).classList.contains('hidden')); }
   el('rodUpgrade').addEventListener('click',()=>{
@@ -1459,7 +1957,7 @@
     showToast('鱼缸升级到 Lv'+save.tankLevel+' · '+tankSpec().name);
     beep(900,.2,'sine',.05);
   });
-  renderDex(); renderGear(); renderLog(); renderTank();
+  renderDex(); renderGear(); renderLog(); renderTank(); renderQuests(); renderSpots();
 
   // ============ 事件 ============
   el('startBtn').addEventListener('click',()=>{
@@ -1474,14 +1972,16 @@
     }
   });
   el('catchReleaseBtn').addEventListener('click',()=>{
-    const sp=lastCatch&&lastCatch.spec;
+    const lc=lastCatch;
+    const back=lc?releaseCoins(lc.len,lc.spec.rarity):0;
+    if(back>0){save.coins+=back;persist();refreshStats();}
     closeOverlay('catchOverlay');setPrompt('点击抛竿');
-    showToast(sp?sp.name+'已放生，回归大海':'已放生');beep(430,.18,'sine',.04);
+    showToast(lc?(lc.spec.name+'已放生 · +'+back+' 金币'):'已放生');beep(430,.18,'sine',.04);
   });
   el('infoTankBtn').addEventListener('click',()=>{
     if(!tInfoFish)return;
     const w=save.collection[tInfoFish.id]?.max||tInfoFish.min;
-    if(addToTank(tInfoFish,w,tInfoFish.realLen)){closeOverlay('infoOverlay');renderTank();}
+    if(addToTank(tInfoFish,w,tInfoLen)){closeOverlay('infoOverlay');renderTank();}
   });
   el('infoClose').addEventListener('click',()=>closeAllPanels());
   el('tankChip').addEventListener('click',openTank);
@@ -1496,6 +1996,20 @@
     muted=!muted;el('soundChip').textContent=muted?'🔇':'🔊';
     if(!muted)beep(660,.1,'sine',.04);
   });
+  el('questChip').addEventListener('click',()=>{renderQuests();openOverlay('questOverlay');});
+  el('questClose').addEventListener('click',()=>closeOverlay('questOverlay'));
+  el('spotChip').addEventListener('click',()=>{renderSpots();openOverlay('spotOverlay');});
+  el('spotClose').addEventListener('click',()=>closeOverlay('spotOverlay'));
+  el('buyBait').addEventListener('click',()=>{
+    if(save.coins<30)return;
+    save.coins-=30; save.bait++; persist(); refreshStats(); renderQuests();
+    showToast('诱饵 +1 · 下一竿生效'); beep(760,.14,'sine',.05);
+  });
+  el('buyFlare').addEventListener('click',()=>{
+    if(save.coins<50)return;
+    save.coins-=50; save.flare++; persist(); refreshStats(); renderQuests();
+    showToast('驱鲨弹 +1 · 战斗中按 F'); beep(880,.14,'sine',.05);
+  });
   window.addEventListener('keydown',e=>{
     if(e.code==='KeyA'||e.code==='ArrowLeft')keyLeft=true;
     if(e.code==='KeyD'||e.code==='ArrowRight')keyRight=true;
@@ -1507,6 +2021,16 @@
     if(e.code==='KeyU'){renderGear();openOverlay('gearOverlay');}
     if(e.code==='KeyH')openTank();
     if(e.code==='KeyT')setTime(dayTime>=.5?.05:.55);
+    if(e.code==='KeyQ'){renderQuests();openOverlay('questOverlay');}
+    if(e.code==='KeyG'){renderSpots();openOverlay('spotOverlay');}
+    if(e.code==='Digit1'||e.code==='Digit2'||e.code==='Digit3')selectSpot(+e.code.slice(-1)-1);
+    if(e.code==='KeyF'){
+      if(state===S.FIGHT&&surgeT<=0&&save.flare>0){
+        save.flare--; surgeT=2.5; persist();
+        showToast('驱鲨弹！急速收线 · 免疫切线'); beep(980,.2,'square',.05);
+        if(!el('questOverlay').classList.contains('hidden'))renderQuests();
+      }
+    }
     if(e.code==='Escape'){
       closeAllPanels();
     }
@@ -1585,6 +2109,8 @@
     world.step(1/60,dt,3);
     boatGroup.position.set(boatBody.position.x,boatBody.position.y,boatBody.position.z);
     boatGroup.quaternion.set(boatBody.quaternion.x,boatBody.quaternion.y,boatBody.quaternion.z,boatBody.quaternion.w);
+    boatGroup.updateMatrixWorld();
+    seaBoatInv.value.copy(boatGroup.matrixWorld).invert();
     const be=new THREE.Euler().setFromQuaternion(boatGroup.quaternion,'YXZ');
     camera.position.set(boatBody.position.x,boatBody.position.y+1.45,boatBody.position.z+.75);
     camera.rotation.set(be.x*.55,0,be.z*.55);
@@ -1599,6 +2125,7 @@
     updateSchool(dt);
     updateShark(dt);
     updateRipples(dt);
+    updateSpotBuoys(dt);
     updateLine();
     if(started)updateGame(dt);
     updateTouchUI();

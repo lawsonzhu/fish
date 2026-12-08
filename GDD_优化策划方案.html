@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>《深海垂钓》优化策划方案 v1.0</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px 20px 60px; background:#0a1a26; color:#dceaf2;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; font-size:13px; line-height:1.65; }
+  .wrap { max-width:1120px; margin:0 auto; }
+  h1 { font-size:27px; letter-spacing:2px; margin:0 0 6px; color:#f2f8fb; }
+  h1 span { color:#ffd166; }
+  .meta { font-size:11px; color:#7fa2b7; letter-spacing:1px; margin-bottom:22px; }
+  h2 { font-size:16px; letter-spacing:1px; margin:34px 0 4px; color:#ffd166;
+    border-left:3px solid #ffd166; padding-left:10px; }
+  .note { font-size:11px; color:#8fb2c6; margin:0 0 12px; }
+  .concl { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:10px; margin:18px 0 8px; }
+  .concl div { background:rgba(18,44,62,.75); border:1px solid rgba(127,190,220,.2);
+    border-left:3px solid #ffd166; border-radius:8px; padding:12px 14px; font-size:12px; }
+  .concl b { display:block; color:#ffd166; font-size:11px; letter-spacing:1px; margin-bottom:4px; }
+  .scroll { overflow-x:auto; border:1px solid rgba(127,190,220,.18); border-radius:9px; }
+  table { width:100%; border-collapse:collapse; min-width:720px; background:rgba(12,32,46,.55); }
+  th { background:rgba(28,62,84,.85); color:#bfe0f0; font-size:11px; font-weight:600;
+    letter-spacing:.6px; text-align:left; padding:9px 11px; white-space:nowrap; }
+  td { padding:9px 11px; border-top:1px solid rgba(255,255,255,.07); vertical-align:top; font-size:12px; }
+  tbody tr:nth-child(even) { background:rgba(255,255,255,.025); }
+  td.k { color:#f2f8fb; font-weight:600; white-space:nowrap; }
+  td.c { color:#9fc2d4; font-variant-numeric:tabular-nums; }
+  .p0,.p1,.p2 { display:inline-block; padding:1px 7px; border-radius:4px; font-size:10px; font-weight:700; white-space:nowrap; }
+  .p0 { background:rgba(239,106,90,.2); color:#ff9a8c; border:1px solid rgba(239,106,90,.45); }
+  .p1 { background:rgba(255,190,90,.16); color:#ffcf85; border:1px solid rgba(255,190,90,.4); }
+  .p2 { background:rgba(90,170,240,.16); color:#8fc8f5; border:1px solid rgba(90,170,240,.38); }
+  .bad { color:#ff9a8c; } .good { color:#7ff0b0; } .gold { color:#ffd166; }
+  ul { margin:10px 0 0; padding-left:20px; } li { margin:5px 0; font-size:12px; color:#c6dce8; }
+  .foot { margin-top:30px; padding-top:14px; border-top:1px solid rgba(255,255,255,.1); font-size:11px; color:#7799ad; }
+  @media (max-width:640px) { body { padding:20px 12px 40px; } h1 { font-size:21px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>《深海垂钓》<span>优化策划方案</span> v1.0</h1>
+  <div class="meta">审查对象：~/Documents/workSpace/fish/index.html（1612 行单文件 · Three.js + Cannon.js）｜依据：源码逐行核查 + 无头浏览器首屏/游戏内实拍 + 项目开发日志｜2026-12-07</div>
+
+  <div class="concl">
+    <div><b>结论 01</b>核心手感已成立（物理拉扯 + 咬钩窗口），但循环没有终点：得分、金币、鱼缸三条资源线全部悬空，点满即流失。</div>
+    <div><b>结论 02</b>最高优先级不是加内容，而是补闭环——让每一尾鱼都有「目标 → 收益 → 新目标」的去向。</div>
+    <div><b>结论 03</b>三处劝退点：大鱼必断却不告诉玩家是装备问题、鲨鱼不可反制、力度条绿区完全没有机制。</div>
+    <div><b>结论 04</b>表现层投入不少但观感未达标：首屏看不到游戏、鱼竿与船体失真、白昼过亮缺深海感。</div>
+  </div>
+
+  <h2>一、系统体检</h2>
+  <p class="note">这张表说明：玩法骨架完整，缺的是「资源去向」和「长期目标」。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>系统</th><th>现状</th><th>策划判定</th></tr></thead>
+    <tbody>
+      <tr><td class="k">核心循环</td><td>抛竿(0.95s) → 等待(2~6.5s) → 咬钩(1.6s 窗口) → 拉扯(约 6s) → 结算，单轮 10~15s</td><td class="good">节奏可用，手感基础成立</td></tr>
+      <tr><td class="k">资源</td><td>得分（仅顶栏显示）、金币（仅升级）、渔获（仅日志）</td><td class="bad">三条线全部悬空</td></tr>
+      <tr><td class="k">成长</td><td>鱼竿 5 级 / 鱼线 5 级 / 鱼缸 5 级，合计 5860 金币</td><td class="bad">一次性消耗，满级后无内容</td></tr>
+      <tr><td class="k">收集</td><td>9 种鱼图鉴、鱼缸 4~24 槽、真实体长换算</td><td>收集有雏形，鱼缸零产出、放生零回报</td></tr>
+      <tr><td class="k">事件</td><td>鱼群 26~40s、鲨鱼 100~150s、昼夜 720s</td><td>鱼群有效；鲨鱼纯惩罚；昼夜与会话时长错配</td></tr>
+      <tr><td class="k">留存</td><td>localStorage 单存档键 deep_sea_fishing_v2</td><td class="bad">无任务 / 成就 / 挑战 / 排行 / 埋点</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>二、问题诊断</h2>
+  <p class="note">这张表说明：问题按「玩家会不会因此流失」分级，每条都给出源码位置或实测数值，不做主观推测。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>级</th><th>问题</th><th>证据（源码 / 数值）</th><th>玩家实际感受</th></tr></thead>
+    <tbody>
+      <tr><td><span class="p0">P0</span></td><td class="k">满级即终局</td><td class="c">L375-389 三线总价 5860 金币；按权重与得分公式静态推算期望单尾 ≈24 金币（约 240 尾 / 45~55 分钟）；L1037-1039 金币只进不出</td><td>半小时点满，之后金币、得分、抛竿数全是废数字</td></tr>
+      <tr><td><span class="p0">P0</span></td><td class="k">得分与最佳记录是死数据</td><td class="c">L822 bestWeight / bestName 只赋值不显示、不存盘；L849 得分仅刷新顶栏</td><td>「分数」没有任何意义，破纪录无反馈</td></tr>
+      <tr><td><span class="p0">P0</span></td><td class="k">大鱼硬门槛无归因</td><td class="c">L1124 张力公式；L377 线 Lv1 上限 64。开发日志实测：幽灵旗鱼 Lv1 必断、深渊海皇 Lv5+反拉扯才可钓；L1022 断线文案统一为「鱼线承受不住，崩断了！」</td><td>把装备不足误判为自己操作错，反复重试后放弃</td></tr>
+      <tr><td><span class="p0">P0</span></td><td class="k">鲨鱼不可反制</td><td class="c">L975-979 战斗中 3.2s 或距离 &lt;2.6 必切线；无加速收线 / 驱赶 / 预警窗口，L982 切线后零补偿</td><td>打传说鱼时被直接剥夺成果，纯不可控惩罚</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">绿区无机制（UI 欺骗）</td><td class="c">L39 safeZone 纯视觉；L859 宽度随等级变化；实际只有 tension &gt; lineMax 才判负，26~74 与 74~88 毫无区别</td><td>以为待在绿区有收益，实际没有</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">战斗单解、单侧风险</td><td class="c">L1112-1117 A/D 非冲刺期变纯收线加速；L1135-1137 张力 &lt;9 持续 2.6s 才脱钩，而收线时张力恒高，几乎触发不了</td><td>最优解恒定：一直按住 + 冲刺时反向，无需决策</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">昼夜与会话时长错配</td><td class="c">L874 循环 720s（自然入夜需 6 分钟）；9 种鱼中 4 种夜行；L830 dayTime 不存盘，每次刷新固定从白昼 .12 开局；T 键切换未在规则页说明</td><td>一局 2~5 分钟根本见不到夜行鱼，图鉴卡在 5/9</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">体长双口径 + 放生无回报</td><td class="c">L1052 结算用按重量插值的 lenCm，L1395 资料面板用固定 realLen；同一尾鱼两个「放入鱼缸」入口可能结论相反；L1476 放生只弹提示</td><td>同一条鱼有时能放有时不能，放生像白扔</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">重量几乎不影响奖励</td><td class="c">L1037 pts = score × (0.8 + w/max × 0.5)，同种鱼大小个体收益差仅约 ±12%</td><td>钓到特大个体没有数值上的兴奋感</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">抛竿落点随机却无机制</td><td class="c">L996 castTo 随机 ±3.5 / -7~-13，无钓点、水深、鱼种分布差异；玩家无法瞄准</td><td>有动画表现、无策略意义的一次输入</td></tr>
+      <tr><td><span class="p2">P2</span></td><td class="k">稀有度只改颜色</td><td class="c">L365-373 五档稀有度仅用于 badge 文案与配色，不参与奖励、任务、计数</td><td>钓到传说与普通，除数字外没有区别</td></tr>
+      <tr><td><span class="p2">P2</span></td><td class="k">文案与实现不符</td><td class="c">L211 「今日渔获」；L1064-1066 实际显示最近 8 条且从不按日期清空</td><td>跨天登录后「今日」里全是旧记录</td></tr>
+      <tr><td><span class="p2">P2</span></td><td class="k">性能与内存隐患</td><td class="c">L510-513 每帧遍历 7056 海面顶点并 computeVertexNormals；L1246-1248 buildTank 重建不 dispose 旧 geometry；L773-777 切昼夜重建 14 条参数化鱼模型</td><td>手机发热掉帧，反复放生/升级后逐渐卡顿</td></tr>
+      <tr><td><span class="p2">P2</span></td><td class="k">首屏与引导薄弱</td><td class="c">L217-225 七条纯文字规则；实拍确认遮罩背景全黑、3D 场景完全不可见；咬钩窗口、反拉扯、张力上限全靠读文字</td><td>开局不知道自己在玩什么，第一次咬钩必错过</td></tr>
+      <tr><td><span class="p2">P2</span></td><td class="k">观感细节</td><td class="c">游戏内实拍：鱼竿呈细针状 + 米色方块卷线器、船体中央大块米色平面、白昼过亮缺深海层次、底部快捷键文字 rgba(.42) 几不可读</td><td>与「深海垂钓」题材的期待不符</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>三、优化方案</h2>
+  <p class="note">这张表说明：P0 补闭环与归因，P1 加决策深度，P2 打磨观感与工程，每条都写到可直接排期的粒度。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>级</th><th>改动</th><th>具体设计</th><th>预期收益</th><th>量级</th></tr></thead>
+    <tbody>
+      <tr><td><span class="p0">P0</span></td><td class="k">航海日志 / 每日委托</td><td>每日 3 条任务：钓 3 尾白昼鱼 / 集齐 2 种夜行鱼 / 单尾超 X kg / 不断线连钓 3 尾；奖励金币 + 徽章，全清给补给箱。存档加 dayStamp，跨天刷新</td><td>每次上线有 3 分钟明确目标，建立回访理由</td><td class="c">中</td></tr>
+      <tr><td><span class="p0">P0</span></td><td class="k">资源闭环</td><td>得分改为「钓手声望」并分级，每级解锁钓点 / 委托 / 称号；金币增加持续消耗口：诱饵（提升稀有权重）、鱼线耐久、船灯与鱼缸造景</td><td>消除「满级即废」，让 5860 金币有长期去向</td><td class="c">中</td></tr>
+      <tr><td><span class="p0">P0</span></td><td class="k">大鱼归因与软门槛</td><td>咬钩瞬间弹出目标鱼剪影 + 推荐线等级；给 SPECIES 加 reqLine 字段（真鲷/金枪=2，枪鱼/幽灵旗鱼=3，海皇=4）；断线时若等级不足改文案「线太细了 · 需 Lv3 鱼线」并给一键升级按钮；允许主动「放弃这条」换目标</td><td>失败可解释、可规划，把氪/肝路径变清晰</td><td class="c">小</td></tr>
+      <tr><td><span class="p0">P0</span></td><td class="k">鲨鱼可控化</td><td>出现给 3s 背鳍预警；战斗中开放「急速收线」（消耗 1 次驱鲨弹 / 体力），若在 3.2s 内把进度推到 100% 判定抢收成功；失败按已完成进度返还 30% 金币</td><td>纯惩罚变成有张力的风险收益抉择</td><td class="c">中</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">双风险曲线</td><td>松开收线时张力衰减加快，低张力累计 1.2s 脱钩；绿区兑现：26~74 收线速度 +25%，&gt;74 进度缓慢回退</td><td>「快收」与「稳住」之间产生真实取舍，绿区不再骗人</td><td class="c">小</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">钓点系统</td><td>抛竿前选 3 个落点：近岸（咬钩快）/ 礁区（夜行鱼概率↑）/ 深水（稀有权重 ×2）；解锁绑定钓手声望等级，落点可见浮标标识</td><td>让抛竿从随机动画变成第一个策略决策</td><td class="c">中</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">鱼缸产出</td><td>缸内鱼按稀有度 × 体长每小时产金币 / 观赏值，离线累积上限 8h；放生给「放生积分」换诱饵；升级解锁造景槽与背景</td><td>3260 金币投资变成持续回报，放生不再是白扔</td><td class="c">中</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">昼夜改造</td><td>dayTime 存盘；循环 720s → 240s（昼/夜各 120s）；顶栏时段改为主按钮并在规则页写明可切换；白昼保留 10% 夜行鱼概率防图鉴卡死</td><td>单局内可见夜行鱼，9/9 图鉴可达</td><td class="c">小</td></tr>
+      <tr><td><span class="p1">P1</span></td><td class="k">数值口径统一</td><td>结算 / 图鉴 / 鱼缸一律用 lenCm；重量得分系数改 0.6 + w/max × 0.8（±40%）；新增个人最佳展示与破纪录特效，并写入存档</td><td>大鱼有兴奋感，消除两入口判定打架</td><td class="c">小</td></tr>
+      <tr><td><span class="p2">P2</span></td><td class="k">稀有度兑现</td><td>金币倍率：普通 1.0 / 稀有 1.3 / 珍稀 1.7 / 传说 2.2；委托计数按稀有度加权</td><td>稀有鱼有可感知的额外价值</td><td class="c">小</td></tr>
+      <tr><td><span class="p2">P2</span></td><td class="k">引导与首屏</td><td>遮罩改半透明可见 3D 海面；七条规则改三步图示；前 3 次抛竿用高亮气泡依次教「点击提竿 / 按住收线 / 按 A 反向」；「今日渔获」按日清空或改名「最近渔获」</td><td>第一次咬钩不再必然错过</td><td class="c">小</td></tr>
+      <tr><td><span class="p2">P2</span></td><td class="k">观感与工程</td><td>重做鱼竿（握把 + 线轮 + 可见鱼线）与船头结构；白昼降饱和、加水下景深；底部提示提亮；海面降段数或改顶点着色器；buildTank 重建前 dispose；repopulate 复用模型；拆出 config.js 存数值表</td><td>手机端稳帧，策划调参不必翻 1612 行</td><td class="c">大</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>四、关键数值建议</h2>
+  <p class="note">这张表说明：只列会改变玩家行为的参数，现值与建议值均可直接落到 config.js。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>参数</th><th>现值</th><th>建议值</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td class="k">昼夜循环</td><td class="c">720s</td><td class="gold">240s（各 120s）+ 存盘</td><td>匹配 2~5 分钟休闲会话</td></tr>
+      <tr><td class="k">咬钩窗口</td><td class="c">1.6s</td><td class="gold">2.2s；前 3 次 2.8s</td><td>手机端容错与新手保护</td></tr>
+      <tr><td class="k">脱钩判定</td><td class="c">张力 &lt;9 持续 2.6s</td><td class="gold">1.2s</td><td>让「太松」成为真实风险，形成双侧曲线</td></tr>
+      <tr><td class="k">绿区效果</td><td class="c">无</td><td class="gold">26~74 收线 +25%；&gt;74 进度回退</td><td>兑现 UI 已承诺的安全区</td></tr>
+      <tr><td class="k">鲨鱼战斗</td><td class="c">3.2s 必切线</td><td class="gold">3.2s 可抢收 + 1 次急速收线</td><td>给玩家可操作的反制手段</td></tr>
+      <tr><td class="k">重量得分系数</td><td class="c">0.8 + w/max × 0.5（±12%）</td><td class="gold">0.6 + w/max × 0.8（±40%）</td><td>放大「钓到大个体」的正反馈</td></tr>
+      <tr><td class="k">金币公式</td><td class="c">pts × 0.6</td><td class="gold">pts × 0.6 × 稀有度倍率</td><td>让稀有度参与经济</td></tr>
+      <tr><td class="k">鱼缸</td><td class="c">总价 3260 金币，零产出</td><td class="gold">同价 + 每小时产出（离线 8h 封顶）</td><td>最大一笔投资需要持续回报</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>五、版本排期</h2>
+  <p class="note">这张表说明：三个版本各自只解决一类问题，验收看行为指标而不是「做完了」。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>版本</th><th>范围</th><th>验收指标</th></tr></thead>
+    <tbody>
+      <tr><td class="k">v1.1 闭环版</td><td>P0 四条：委托、资源闭环、大鱼归因、鲨鱼可控化</td><td>断线后 7 日内回流率、人均单局时长、委托完成率</td></tr>
+      <tr><td class="k">v1.2 深度版</td><td>P1 五条：双风险曲线、钓点、鱼缸产出、昼夜、数值统一</td><td>平均单局 ≥5 分钟、图鉴 9/9 达成率、钓点使用分布</td></tr>
+      <tr><td class="k">v1.3 打磨版</td><td>P2 四条：稀有度、引导首屏、观感、性能与模块化</td><td>手机端稳定 60fps、首次咬钩成功率、首屏可见 3D 场景</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>六、关注点与下一步</h2>
+  <ul>
+    <li>当前项目零埋点，本报告的「期望单尾 ≈24 金币 / 约 240 尾满级」是按权重与得分公式静态推算，建议先补 5 个事件（抛竿、咬钩、断线原因、上鱼、面板打开）再校准优先级。</li>
+    <li>定位需二选一：走「休闲收集」则应弱化鲨鱼惩罚与装备硬门槛；走「技巧挑战」则应强化双风险曲线与抢收博弈。两套方向对同一系统的改法相反，建议先定调再动 P0。</li>
+    <li>本次仅交付策划方案，未改动游戏源码；渲染核对用的临时探针页已清理，fish 仓库无额外残留。</li>
+    <li>建议把 SPECIES / 装备 / 鱼缸 / 事件节奏抽成 config.js，后续所有数值调整不再动 1612 行主文件。</li>
+  </ul>
+
+  <div class="foot">审查依据：index.html 源码逐行核查（行号见诊断表）、无头 Chrome 首屏与游戏内实拍、2026-12-07 开发日志中的参数标定记录。本方案为策划建议，未包含代码实现。</div>
+
+</div>
+</body>
+</html>
