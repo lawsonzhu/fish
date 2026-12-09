@@ -20,6 +20,12 @@
   .chip:hover { background: rgba(40, 85, 112, .85); }
   .chip.hot { color: #ff9f6b; border-color: rgba(255,159,107,.5); }
   .chip.school { color: #7ff0b0; border-color: rgba(127,240,176,.5); }
+  #moreChip { color: #ffd166; letter-spacing: 1px; }
+  #moreChip.open { background: rgba(40, 85, 112, .85); border-color: rgba(255,209,102,.5); }
+  /* 折叠菜单：锚在 topRight 下方，圆角玻璃拟态，默认隐藏 */
+  #moreMenu { position: absolute; top: calc(100% + 8px); right: 0; display: flex; flex-wrap: wrap;
+    gap: 6px; justify-content: flex-end; max-width: 268px; padding: 8px; z-index: 9; }
+  #moreMenu.hidden { display: none; }
 
   #prompt { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); padding: 9px 22px; font-size: 15px; font-weight: 600; letter-spacing: .5px; text-align: center; white-space: nowrap; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
   #prompt.show { opacity: 1; }
@@ -143,19 +149,25 @@
   /* ---- 手机虚拟操作 ---- */
   #touchPad { display: none; position: absolute; left: 0; right: 0;
     bottom: max(12px, env(safe-area-inset-bottom)); padding: 0 14px; z-index: 9;
-    justify-content: space-between; align-items: flex-end; pointer-events: none; }
-  #touchPad .tpGroup { display: flex; gap: 10px; pointer-events: auto; }
+    justify-content: center; align-items: flex-end; pointer-events: none; }
   .tpBtn { -webkit-user-select: none; user-select: none; touch-action: none; -webkit-touch-callout: none;
     border: 1px solid rgba(255,255,255,.24); background: rgba(14,40,56,.78); color: #eaf4fa;
     cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
     box-shadow: 0 6px 18px rgba(0,0,0,.32); transition: transform .08s, background .12s, box-shadow .12s; }
   .tpBtn small { font-size: 10px; opacity: .78; margin-top: 3px; font-weight: 600; }
-  .tpBtn.dir { width: 68px; height: 68px; border-radius: 20px; font-size: 20px; pointer-events: auto; }
-  .tpBtn.main { width: 96px; height: 96px; border-radius: 50%; font-size: 16px; font-weight: 800;
-    pointer-events: auto; background: linear-gradient(135deg,#ffd166,#ffae4d); color: #12212b; }
-  .tpBtn.main small { color: #4a3a16; opacity: .8; }
-  .tpBtn.on { transform: scale(.93); background: rgba(90,216,154,.88); color: #08251a; }
-  .tpBtn.hint { border-color: #ffd166; box-shadow: 0 0 0 3px rgba(255,209,102,.4), 0 6px 18px rgba(0,0,0,.32); }
+  .tpBtn.main { width: 108px; height: 108px; border-radius: 50%; font-size: 16px; font-weight: 800;
+    pointer-events: auto; background: linear-gradient(135deg,#ffd166,#ffae4d); color: #12212b;
+    position: relative; touch-action: none; }
+  .tpBtn.main small { color: #4a3a16; opacity: .8; max-width: 88px; line-height: 1.25; text-align: center; }
+  .swipeTrack { position: absolute; left: 12px; right: 12px; bottom: 15px; height: 4px; border-radius: 3px;
+    background: rgba(18,33,43,.22); pointer-events: none; }
+  .swipeKnob { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+    border-radius: 50%; background: #12212b; opacity: .55; transition: transform .05s, background .12s, opacity .12s; }
+  .tpBtn.on { transform: scale(.96); background: rgba(90,216,154,.9); color: #08251a; }
+  .tpBtn.main.pullL { background: linear-gradient(135deg,#7cd6ff,#5aa8e0); color: #062130; }
+  .tpBtn.main.pullR { background: linear-gradient(135deg,#ffa8c0,#ef6f96); color: #320616; }
+  .tpBtn.on .swipeKnob { opacity: 1; }
+  .tpBtn.main.pullL .swipeKnob, .tpBtn.main.pullR .swipeKnob { background: #fff; }
   .tpBtn.main.urgent { animation: tpPulse .55s infinite alternate; }
   @keyframes tpPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
 
@@ -193,14 +205,18 @@
   <div class="item"><span class="label">金币</span><span class="value gold" id="coinTop">0</span></div>
 </div>
 <div id="topRight">
+  <!-- 主显示：钓点 / 昼夜 / 鱼群 / 更多（图鉴·鱼缸·装备·委托·声音收进折叠菜单） -->
   <div id="spotChip" class="chip panel">⚓ 近岸 ▾</div>
   <div id="timeChip" class="chip panel">☀ 白昼</div>
   <div id="schoolChip" class="chip panel">鱼群 0</div>
-  <div id="dexChip" class="chip panel">图鉴 <b id="dexCount">0/9</b></div>
-  <div id="tankChip" class="chip panel">🐠 鱼缸 0/4</div>
-  <div id="gearChip" class="chip panel">装备 Lv1/Lv1</div>
-  <div id="questChip" class="chip panel">📜 委托 0/3</div>
-  <div id="soundChip" class="chip panel">🔊</div>
+  <div id="moreChip" class="chip panel" title="更多功能">⋯ 更多</div>
+  <div id="moreMenu" class="panel hidden">
+    <div id="dexChip" class="chip panel">图鉴 <b id="dexCount">0/9</b></div>
+    <div id="tankChip" class="chip panel">🐠 鱼缸 0/4</div>
+    <div id="gearChip" class="chip panel">装备 Lv1/Lv1</div>
+    <div id="questChip" class="chip panel">📜 委托 0/3</div>
+    <div id="soundChip" class="chip panel">🔊</div>
+  </div>
 </div>
 <div id="prompt" class="panel"></div>
 <div id="toast"></div>
@@ -209,7 +225,7 @@
   <div id="fightHead"><span>拉扯力度 <span id="pullDir">—</span></span><span>鱼线上限 <b id="lineMaxVal">64</b> · 收线 <b id="progressVal">0%</b></span></div>
   <div class="bar"><div id="safeZone"></div><div id="dangerZone"></div><div id="tensionFill"></div><div id="tensionNum">44</div></div>
   <div class="bar" id="progressTrack"><div id="progressFill"></div></div>
-  <div id="fightHint">按住 <b>主按钮 / 空格</b> 收线，<b>◀ / ▶ 或 A / D</b> 助力 · 冲刺时按提示方向反向拉扯 · 超过鱼线上限会断</div>
+  <div id="fightHint">按住 <b>主按钮</b> 收线，<b>左右滑动</b>拉扯 · 冲刺时往提示反方向滑 · 电脑端 <b>A / D</b> 或 <b>空格</b> · 超过鱼线上限会断</div>
 </div>
 
 <div id="logPanel" class="panel"><h3>最近渔获</h3><div id="logList"><div class="empty">还没有收获，加油！</div></div></div>
@@ -221,7 +237,7 @@
     <div class="rules">
       1. <b>点击抛竿</b>，浮漂被拖动时<b>立刻提竿</b><br>
       2. 按住 <b>主按钮 / 空格</b>收线，力度别超过<b>鱼线上限</b><br>
-      3. 冲刺时按 <b>◀ / ▶（或 A / D）</b> 反向拉扯卸力<br>
+      3. 按住主按钮<b>左右滑动</b>拉扯；冲刺时往提示<b>反方向滑</b>卸力（电脑端 A / D）<br>
       4. <b>鱼群</b>出现时咬钩更快、稀有鱼更多<br>
       5. <b>鲨鱼</b>会驱散鱼群，咬钩时直接切线<br>
       6. 夜晚有专属鱼类，钓到的鱼自动存入图鉴<br>
@@ -364,11 +380,10 @@
 </div>
 
 <div id="touchPad">
-  <div class="tpGroup">
-    <button class="tpBtn dir" id="btnLeft" aria-label="左拉">◀<small>左拉 A</small></button>
-    <button class="tpBtn dir" id="btnRight" aria-label="右拉">▶<small>右拉 D</small></button>
-  </div>
-  <button class="tpBtn main" id="btnAction"><span id="btnActionLabel">抛竿</span><small id="btnActionSub">按住收线 / 点击抛竿</small></button>
+  <button class="tpBtn main" id="btnAction" aria-label="主操作，按住收线并左右滑动拉扯">
+    <span class="swipeTrack" aria-hidden="true"><i class="swipeKnob" id="swipeKnob"></i></span>
+    <span id="btnActionLabel">抛竿</span><small id="btnActionSub">点击抛竿 · 按住收线 · 滑动拉扯</small>
+  </button>
 </div>
 
 <div id="footer">点击 / 空格操作 · I 图鉴 · U 装备 · H 鱼缸 · T 昼夜 · Q 委托 · F 驱鲨弹 · G 钓点 · 1/2/3 选点</div>
@@ -659,9 +674,19 @@
   const depthPlane = new THREE.Mesh(new THREE.PlaneGeometry(SEA_SIZE,SEA_SIZE),
     new THREE.MeshBasicMaterial({ color:0x0a3550, transparent:true, opacity:.18, side:THREE.DoubleSide, depthWrite:false }));
   depthPlane.rotation.x=-Math.PI/2; depthPlane.position.y=-5.2; scene.add(depthPlane);
+  // 鲨鱼经过时的局部水面隆起：跟随鲨鱼位置的高斯包络 + 行进波纹，与基础海浪叠加
+  let sharkWakeFX={x:0,z:0,power:0};
   function updateSea(t) {
-    const a=seaPos.array;
-    for (let i=0;i<seaPos.count;i++) a[i*3+1]=waveH(seaBase[i*3],seaBase[i*3+2],t);
+    const a=seaPos.array, wx=sharkWakeFX.x, wz=sharkWakeFX.z, wp=sharkWakeFX.power;
+    for (let i=0;i<seaPos.count;i++){
+      const x=seaBase[i*3], z=seaBase[i*3+2];
+      let h=waveH(x,z,t);
+      if(wp>0){
+        const d=Math.hypot(x-wx,z-wz);
+        if(d<4.5) h += wp*Math.exp(-d*d/2.2)*Math.sin(d*3.2-t*9)*.22;
+      }
+      a[i*3+1]=h;
+    }
     seaPos.needsUpdate=true; seaGeo.computeVertexNormals();
   }
   const SEA_DAY=new THREE.Color(0x196484), SEA_NIGHT=new THREE.Color(0x0f2f4d);
@@ -927,21 +952,60 @@
     }
   }
 
-  // ============ 鲨鱼 ============
+  // ============ 鲨鱼（v1.5：大体型 + 镰刀背鳍 + 新月尾 + 破水尾迹） ============
   const shark=new THREE.Group(); shark.visible=false; scene.add(shark);
+  // 尾迹：贴在水面的两条 V 形泡沫臂 + 背鳍周围泡沫圈，跟随鲨鱼航向
+  const sharkWake=new THREE.Group(); sharkWake.visible=false; scene.add(sharkWake);
+  let wakeSpawnT=0;
   (function buildShark(){
-    const grey=new THREE.MeshLambertMaterial({color:0x6b7882}), pale=new THREE.MeshLambertMaterial({color:0xd8dde0});
-    const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),grey); body.scale.set(2.4,.52,.72); shark.add(body);
-    const belly=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),pale); belly.scale.set(2.1,.34,.6); belly.position.y=-.22; shark.add(belly);
-    const fin=new THREE.Mesh(new THREE.ConeGeometry(.36,1.0,3),grey); fin.position.set(-.1,.78,0); fin.rotation.z=.12; shark.add(fin);
-    const tailPivot=new THREE.Group(); tailPivot.position.x=-2.2;
-    const tail=new THREE.Mesh(new THREE.ConeGeometry(.62,1.2,3),grey); tail.rotation.z=-Math.PI/2; tail.position.x=-.5; tail.scale.z=.35; tailPivot.add(tail);
-    shark.add(tailPivot); shark.userData.tailPivot=tailPivot;
+    const grey=new THREE.MeshLambertMaterial({color:0x55636e,flatShading:true});
+    const dark=new THREE.MeshLambertMaterial({color:0x3c4852,flatShading:true,side:THREE.DoubleSide});
+    const pale=new THREE.MeshLambertMaterial({color:0xdfe4e6});
+    const ink=new THREE.MeshBasicMaterial({color:0x12181d});
+    // 二维轮廓生成薄鳍片（XY 平面，面向镜头；X 为身体前向）
+    function fin(pts,material){
+      const s=new THREE.Shape(); s.moveTo(pts[0][0],pts[0][1]);
+      for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);
+      s.closePath();
+      return new THREE.Mesh(new THREE.ShapeGeometry(s),material);
+    }
+    // 躯干更修长、更深色，白腹
+    const body=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),grey); body.scale.set(2.7,.58,.8); shark.add(body);
+    const belly=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),pale); belly.scale.set(2.4,.38,.68); belly.position.y=-.24; shark.add(belly);
+    // 尖吻
+    const snout=new THREE.Mesh(new THREE.ConeGeometry(.46,1.05,12),grey);
+    snout.rotation.z=-Math.PI/2; snout.position.set(2.4,-.03,0); shark.add(snout);
+    // 大镰刀背鳍：高 1.3，明显划破水面
+    const dorsal=fin([[.62,0],[.08,1.28],[-.14,1.32],[-.34,.72],[-.78,.02]],dark);
+    dorsal.position.set(-.05,.42,0); shark.add(dorsal);
+    // 第二背鳍
+    const dorsal2=fin([[.28,0],[.02,.52],[-.22,.06]],dark);
+    dorsal2.position.set(-1.7,.3,0); shark.add(dorsal2);
+    // 新月尾鳍：上叶更长
+    const tailPivot=new THREE.Group(); tailPivot.position.x=-2.45;
+    const tailFin=fin([[.12,-.18],[-.5,.2],[-1.15,1.1],[-.62,.16],[-1.0,-.62],[-.42,-.2]],dark);
+    tailPivot.add(tailFin); shark.add(tailPivot); shark.userData.tailPivot=tailPivot;
+    // 眼 + 鳃裂 + 胸鳍（向两侧后掠）
     [-1,1].forEach(s=>{
-      const e=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),new THREE.MeshBasicMaterial({color:0x111111}));
-      e.position.set(1.55,.18,s*.55); shark.add(e);
-      const p=new THREE.Mesh(new THREE.ConeGeometry(.26,.9,3),grey); p.position.set(.1,-.18,s*.72); p.rotation.x=s*.5; shark.add(p);
+      const e=new THREE.Mesh(new THREE.SphereGeometry(.085,8,8),ink);
+      e.position.set(1.62,.14,s*.62); shark.add(e);
+      for(let k=0;k<5;k++){
+        const gill=new THREE.Mesh(new THREE.PlaneGeometry(.035,.3),ink);
+        gill.position.set(1.05-k*.14,.02,s*.79); gill.rotation.y=s>0?0:Math.PI; shark.add(gill);
+      }
+      const pec=new THREE.Mesh(new THREE.ConeGeometry(.34,1.35,4),dark);
+      pec.position.set(.35,-.22,s*1.0); pec.rotation.set(s*.92,0,-Math.PI/2+.28); shark.add(pec);
     });
+    // 尾迹泡沫：两条 V 形臂 + 背鳍泡沫圈（几何预旋转到水平面，rotation.y 可自由跟随航向）
+    const armGeo=new THREE.PlaneGeometry(3.6,.16); armGeo.rotateX(-Math.PI/2);
+    [-1,1].forEach(s=>{
+      const arm=new THREE.Mesh(armGeo,new THREE.MeshBasicMaterial({color:0xeaf6ff,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,fog:false}));
+      arm.position.set(-1.9,0,s*.32); arm.rotation.y=s*.26; sharkWake.add(arm);
+    });
+    const foam=new THREE.Mesh(new THREE.RingGeometry(.3,.52,20),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,fog:false}));
+    foam.rotation.x=-Math.PI/2; sharkWake.add(foam);
+    sharkWake.userData.foam=foam;
   })();
 
   // ============ 鱼群 ============
@@ -988,25 +1052,84 @@
     }
     const z=prof[prof.length-1]; return [z[1],z[2],z[3]];
   }
-  function finMesh(pts,color,night){
+  // v1.4 T1：程序化鳞片纹理（全局单例，离屏 canvas，tileable，mipmap）。
+  let scaleTex=null;
+  function getScaleTexture(){
+    if(scaleTex)return scaleTex;
+    const cv=document.createElement('canvas'); cv.width=cv.height=128;
+    const ctx=cv.getContext('2d');
+    ctx.fillStyle='#e7ebe9'; ctx.fillRect(0,0,128,128);
+    const tw=32,th=16;
+    for(let row=-1;row<=8;row++){
+      const y=row*th,off=(row&1)?tw/2:0;
+      for(let col=-2;col<=5;col++){
+        const x=col*tw+off;
+        const grd=ctx.createLinearGradient(x,y-th*.2,x,y+th*.8);
+        grd.addColorStop(0,'rgba(255,255,255,.55)');
+        grd.addColorStop(.55,'rgba(213,223,221,.22)');
+        grd.addColorStop(1,'rgba(88,108,113,.30)');
+        ctx.beginPath();
+        ctx.moveTo(x-tw/2,y);
+        ctx.quadraticCurveTo(x,y+th*.78,x+tw/2,y);
+        ctx.closePath(); ctx.fillStyle=grd; ctx.fill();
+        ctx.strokeStyle='rgba(55,76,82,.42)'; ctx.lineWidth=1.2; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x-tw*.38,y-th*.12);
+        ctx.quadraticCurveTo(x,y+th*.44,x+tw*.38,y-th*.12);
+        ctx.strokeStyle='rgba(255,255,255,.52)'; ctx.lineWidth=1.6; ctx.stroke();
+      }
+    }
+    const tex=new THREE.CanvasTexture(cv);
+    tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+    tex.minFilter=THREE.LinearMipmapLinearFilter; tex.magFilter=THREE.LinearFilter;
+    tex.generateMipmaps=true; tex.encoding=THREE.sRGBEncoding; tex.anisotropy=4;
+    tex.needsUpdate=true;
+    scaleTex=tex;
+    return tex;
+  }
+  function finMesh(pts,color,night,rayCount){
     const sh=new THREE.Shape(); sh.moveTo(pts[0][0],pts[0][1]);
     for(let i=1;i<pts.length;i++)sh.lineTo(pts[i][0],pts[i][1]);
     sh.closePath();
-    return new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshLambertMaterial({
+    const mesh=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshLambertMaterial({
       color,side:THREE.DoubleSide,transparent:true,opacity:.96,
       emissive:night?color:0x000000,emissiveIntensity:night?.28:0
     }));
+    // v1.4 T5：鳍膜内叠放射状鳍条，尾鳍传 8 条加强。
+    const n=rayCount||6,boundary=pts.slice(1),lens=[];
+    let total=0;
+    for(let i=0;i<boundary.length-1;i++){
+      const d=Math.hypot(boundary[i+1][0]-boundary[i][0],boundary[i+1][1]-boundary[i][1]);
+      lens.push(d); total+=d;
+    }
+    if(total>0){
+      const ray=[];
+      for(let k=1;k<=n;k++){
+        let target=total*k/(n+1),j=0;
+        while(j<lens.length-1&&target>lens[j]){target-=lens[j];j++;}
+        const a=boundary[j],b=boundary[j+1],f=Math.min(1,target/(lens[j]||1));
+        ray.push(pts[0][0],pts[0][1],.006,a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,.006);
+      }
+      const rg=new THREE.BufferGeometry();
+      rg.setAttribute('position',new THREE.Float32BufferAttribute(ray,3));
+      const rc=new THREE.Color(color).lerp(new THREE.Color(0xffffff),.22);
+      mesh.add(new THREE.LineSegments(rg,new THREE.LineBasicMaterial({
+        color:rc,transparent:true,opacity:night?.58:.68
+      })));
+    }
+    return mesh;
   }
   function buildFishModel(sp){
     const F=FISH_FORM[sp.id]||FISH_FORM.mackerel, L=F.len, night=sp.time==='night';
-    const g=new THREE.Group(), segs=14, rings=22;
+    const g=new THREE.Group(), segs=20, rings=30;
     const up=new THREE.Color(F.top),mid=new THREE.Color(F.side),low=new THREE.Color(F.belly),stripeColor=new THREE.Color(0x182b34);
-    const pos=[],col=[],idx=[];
+    const pos=[],col=[],uv=[],idx=[];
     for(let i=0;i<=rings;i++){
       const t=i/rings, sm=formSample(F.prof,t), h=sm[0],w=sm[1],yo=sm[2];
       for(let j=0;j<=segs;j++){
         const a=j/segs*Math.PI*2, cy=Math.cos(a);
         pos.push((t-.5)*L, yo+cy*h, Math.sin(a)*w);
+        uv.push(j/segs*7,i/rings*12);
         const f=(cy+1)/2;
         const c=f>.5?mid.clone().lerp(up,(f-.5)*2):low.clone().lerp(mid,f*2);
         if(F.stripes&&t>.16&&f>.42){const band=Math.sin(t*48)*Math.sin(t*9);if(band>.38)c.lerp(stripeColor,.5);}
@@ -1020,15 +1143,35 @@
     const geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     geo.setIndex(idx); geo.computeVertexNormals();
-    g.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({
-      vertexColors:true,side:THREE.DoubleSide,emissive:night?sp.color:0x000000,emissiveIntensity:night?.3:0
+    g.add(new THREE.Mesh(geo,new THREE.MeshPhongMaterial({
+      vertexColors:true,side:THREE.DoubleSide,map:getScaleTexture(),
+      specular:night?0x4b656e:0x9fb7bd,shininess:night?42:64,
+      emissive:night?sp.color:0x000000,emissiveIntensity:night?.18:0
     })));
+    // v1.4 T6：鳃盖弧线 + 侧线，颜色按 F.side 压暗。
+    const lineColor=new THREE.Color(F.side).multiplyScalar(.46);
+    const lineMat=new THREE.LineBasicMaterial({color:lineColor,transparent:true,opacity:.72});
+    [-1,1].forEach(s=>{
+      const gp=[],sm=formSample(F.prof,.82);
+      for(let k=0;k<=12;k++){
+        const a=-Math.PI/2+k/12*Math.PI;
+        gp.push(new THREE.Vector3((.82-.5)*L-.02,sm[2]+Math.cos(a)*sm[0]*.85,s*(sm[1]*.98+sm[1]*.02*Math.sin(a))));
+      }
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(gp),lineMat));
+      const lp=[];
+      for(let k=0;k<=16;k++){
+        const t=.9-k/16*.76,lm=formSample(F.prof,t);
+        lp.push(new THREE.Vector3((t-.5)*L,lm[2],s*(lm[1]*1.018+.004)));
+      }
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp),lineMat));
+    });
 
     const tailShapes={fork:[[0,0],[-.5,.52],[-.3,0],[-.5,-.52]],crescent:[[0,0],[-.72,.62],[-.42,0],[-.72,-.62]],lance:[[0,0],[-.28,.18],[-.85,0],[-.28,-.18]],round:[[0,0],[-.42,.38],[-.6,0],[-.42,-.38]]};
     const tailH=formSample(F.prof,.06)[0];
     const tp=new THREE.Group(); tp.position.x=-L/2+.06;
-    const tf=finMesh((tailShapes[F.tail]||tailShapes.fork).map(p=>[p[0]*Math.max(1,tailH*2.6),p[1]*Math.max(1,tailH*2.6)]),F.fin,night);
+    const tf=finMesh((tailShapes[F.tail]||tailShapes.fork).map(p=>[p[0]*Math.max(1,tailH*2.6),p[1]*Math.max(1,tailH*2.6)]),F.fin,night,8);
     tp.add(tf); g.add(tp);
 
     // 背鳍：帆鱼的高背鳍 / 普通三角鳍 / 皇带鱼红冠
@@ -1086,13 +1229,24 @@
         });
       }
     }
-    // 眼睛
+    // v1.4 T4：真实鱼眼（瞳孔 + 虹膜环 Phong 高光 + 角膜高光点，略外凸）
+    const irisColor=new THREE.Color(F.side).lerp(new THREE.Color(sp.color),.35).offsetHSL(0,-.08,-.06);
     [-1,1].forEach(s=>{
-      const ey=new THREE.Mesh(new THREE.SphereGeometry(F.eye,10,8),new THREE.MeshBasicMaterial({color:0x0c1014}));
-      const h=formSample(F.prof,.9);
-      ey.position.set(L*.41,h[2]+h[0]*.30,s*h[1]*.86); g.add(ey);
-      const ring=new THREE.Mesh(new THREE.SphereGeometry(F.eye*1.3,10,8),new THREE.MeshLambertMaterial({color:F.belly}));
-      ring.position.copy(ey.position); ring.position.x-=.018; ring.scale.z=.42; g.add(ring);
+      const h=formSample(F.prof,.9),ex=L*.41,ey=h[2]+h[0]*.30,ez=s*h[1]*.86;
+      const socket=new THREE.Mesh(new THREE.SphereGeometry(F.eye*1.34,12,10),
+        new THREE.MeshLambertMaterial({color:0x11191e}));
+      socket.position.set(ex,ey,ez); socket.scale.z=.5; g.add(socket);
+      const iris=new THREE.Mesh(new THREE.SphereGeometry(F.eye*1.08,12,10),
+        new THREE.MeshPhongMaterial({color:irisColor,specular:0xffffff,shininess:88}));
+      iris.position.set(ex,ey,ez+s*F.eye*.2); iris.scale.z=.46; g.add(iris);
+      const pupil=new THREE.Mesh(new THREE.SphereGeometry(F.eye*.58,10,8),
+        new THREE.MeshPhongMaterial({color:0x05080a,specular:0x9fb6bd,shininess:76}));
+      pupil.position.copy(iris.position); pupil.position.z+=s*F.eye*.34; g.add(pupil);
+      const glint=new THREE.Mesh(new THREE.SphereGeometry(F.eye*.2,6,6),
+        new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.94}));
+      glint.position.copy(pupil.position);
+      glint.position.set(ex-F.eye*.18,ey+F.eye*.27,ez+s*F.eye*.62);
+      glint.scale.set(1.15,.85,.5); g.add(glint);
     });
     g.userData.tailPivot=tp;
     return g;
@@ -1300,7 +1454,7 @@
     shark.position.set((Math.random()>.5?1:-1)*(10+Math.random()*5),-.62,-16-Math.random()*6);
     shark.rotation.y=shark.position.x>0?Math.PI:0; // 出场的头朝向画面内侧
     pickSharkWaypoint();
-    shark.visible=true;
+    shark.visible=true; sharkWake.visible=true; wakeSpawnT=0;
     endSchool(); schoolTimer=35+Math.random()*25;
     const msg=state===S.FIGHT?'⚠ 背鳍浮现！3 秒后扑向猎物，按 F 抢收':'⚠ 背鳍浮现！鲨鱼 3 秒后靠近';
     setPrompt(msg,'shark');
@@ -1309,7 +1463,7 @@
     setTimeout(()=>beep(70,.6,'sawtooth',.045),180);
   }
   function endShark(){
-    sharkActive=false; shark.visible=false; sharkPhase='';
+    sharkActive=false; shark.visible=false; sharkWake.visible=false; sharkWakeFX.power=0; sharkPhase='';
     fishes.forEach(f=>f.scare=0);
     sharkTimer=90+Math.random()*60;
     if(state===S.WAIT)setPrompt('鲨鱼游走了，重新下竿吧');
@@ -1343,8 +1497,35 @@
     const speed=fighting?5.4:4.4;
     shark.position.x+=Math.cos(shark.rotation.y)*dt*speed;
     shark.position.z-=Math.sin(shark.rotation.y)*dt*speed;
-    shark.position.y=-.62+Math.sin(clock.elapsedTime*1.5)*.12;
-    shark.userData.tailPivot.rotation.y=Math.sin(clock.elapsedTime*7)*.55;
+    // 巡游压低、追猎上浮：背鳍割水的冲击感更强
+    const huntBoost=sharkPhase==='hunt'?1:0;
+    shark.position.y=-.62+huntBoost*.22+Math.sin(clock.elapsedTime*1.5)*.1;
+    // 尾摆更强、带侧倾
+    shark.userData.tailPivot.rotation.y=Math.sin(clock.elapsedTime*7.6)*(.62+huntBoost*.2);
+    shark.rotation.z=Math.sin(clock.elapsedTime*3.2)*.05;
+    // 水面尾迹：位置跟随背鳍、朝向随航向，泡沫随摆尾明灭
+    const wy=waveH(shark.position.x,shark.position.z,clock.elapsedTime);
+    sharkWake.position.set(shark.position.x,wy+.06,shark.position.z);
+    sharkWake.rotation.y=shark.rotation.y;
+    const fo=sharkWake.userData.foam;
+    if(fo){
+      const fs=1+Math.sin(clock.elapsedTime*7.6)*.18;
+      fo.scale.set(fs,fs,fs);
+      fo.material.opacity=(sharkPhase==='hunt'?.5:.32)*(.7+Math.abs(Math.sin(clock.elapsedTime*3.8))*.3);
+    }
+    sharkWake.children.forEach(c=>{ if(c!==fo) c.material.opacity=(sharkPhase==='hunt'?.42:.24)*(.6+Math.abs(Math.sin(clock.elapsedTime*3.8))*.4); });
+    // 局部海面隆起 + 沿途白色涟漪（追猎更密）
+    sharkWakeFX.x=shark.position.x; sharkWakeFX.z=shark.position.z;
+    sharkWakeFX.power=sharkPhase==='hunt'?1:.55;
+    wakeSpawnT-=dt;
+    if(wakeSpawnT<=0){
+      wakeSpawnT=sharkPhase==='hunt'?.28:.5;
+      // 尾鳍左右交替的破水涟漪
+      const side=Math.sin(clock.elapsedTime*7.6)>=0?1:-1;
+      const px=shark.position.x-Math.cos(shark.rotation.y)*2.2 - Math.sin(shark.rotation.y)*side*.45;
+      const pz=shark.position.z+Math.sin(shark.rotation.y)*2.2 - Math.cos(shark.rotation.y)*side*.45;
+      addRipple(px,pz,sharkPhase==='hunt'?1.5:1,0xeaf6ff);
+    }
     if(!fighting&&dist<2.4)pickSharkWaypoint();
     if(fighting){
       // 驱鲨弹急速收线期间：不累加 sharkCutT、不切线（免疫）
@@ -1541,7 +1722,7 @@
     el('progressFill').style.width=progress+'%';
     el('progressVal').textContent=Math.round(progress)+'%';
     const pulling=keyLeft||keyRight;
-    el('pullDir').textContent=dashLeft>0?(dashDir>0?'◀ 按 A':'按 D ▶'):(pulling?'拉扯中':'A / D 助力');
+    el('pullDir').textContent=dashLeft>0?(dashDir>0?'◀ 向左滑':'向右滑 ▶'):(pulling?'拉扯中':'滑动助力');
     el('pullDir').style.color=pulling?((dashLeft<=0||pullCorrect)?'#7ff0b0':'#ff8080'):'';
     if(tension>lineMax()){dangerT+=dt;beep(160,.06,'sawtooth',.02);}else dangerT=Math.max(0,dangerT-dt*1.6);
     if(tension<9)slackT+=dt; else slackT=0;
@@ -1931,7 +2112,7 @@
     showToast('已切换钓点 · '+sp.icon+' '+sp.name);
     beep(680,.14,'sine',.05);
   }
-  function openOverlay(id){ PANELS.forEach(p=>{if(p!==id)closeOverlay(p);}); el(id).classList.remove('hidden'); }
+  function openOverlay(id){ setMoreMenu(false); PANELS.forEach(p=>{if(p!==id)closeOverlay(p);}); el(id).classList.remove('hidden'); }
   function closeOverlay(id){ el(id).classList.add('hidden'); }
   const PANELS = ['dexOverlay','gearOverlay','tankOverlay','infoOverlay','questOverlay','spotOverlay'];
   function closeAllPanels(){ PANELS.forEach(id=>closeOverlay(id)); }
@@ -1984,6 +2165,23 @@
     if(addToTank(tInfoFish,w,tInfoLen)){closeOverlay('infoOverlay');renderTank();}
   });
   el('infoClose').addEventListener('click',()=>closeAllPanels());
+  // ---- 顶栏「更多」折叠菜单 ----
+  function setMoreMenu(open){
+    el('moreMenu').classList.toggle('hidden',!open);
+    el('moreChip').classList.toggle('open',open);
+  }
+  el('moreChip').addEventListener('click',e=>{
+    e.stopPropagation();
+    setMoreMenu(el('moreMenu').classList.contains('hidden'));
+  });
+  // 菜单内点任意功能后自动收起
+  ['dexChip','tankChip','gearChip','questChip','soundChip'].forEach(id=>{
+    el(id).addEventListener('click',()=>setMoreMenu(false));
+  });
+  // 点空白处收起；打开任意面板时也收起
+  document.addEventListener('click',e=>{
+    if(!el('moreMenu').contains(e.target) && e.target!==el('moreChip')) setMoreMenu(false);
+  });
   el('tankChip').addEventListener('click',openTank);
   el('tankClose').addEventListener('click',()=>closeOverlay('tankOverlay'));
   el('tankZoomReset').addEventListener('click',()=>{tZoom=1;updateZoomUI();});
@@ -2058,38 +2256,55 @@
     el(id).addEventListener('pointerdown',e=>{ if(e.target===el(id))closeAllPanels(); });
   });
 
-  // ---- 手机虚拟操作：按住生效，指针捕获避免手指滑出中断 ----
-  function holdButton(id,onDown,onUp){
-    const b=el(id);
+  // ---- 手机主操作：按住收线/抛竿，按住时左右滑动控制拉扯方向（合并原左右拉键）----
+  (function bindActionButton(){
+    const b=el('btnAction'), knob=el('swipeKnob');
+    const SWIPE_TH=18;            // 触发方向拉扯的水平位移阈值(px)
+    let downX=0, dragging=false, dir=0; // dir: -1 左拉 / 0 无 / 1 右拉
+    const setDir=nd=>{
+      if(nd===dir)return;
+      dir=nd; keyLeft=nd<0; keyRight=nd>0;
+      b.classList.toggle('pullL',nd<0);
+      b.classList.toggle('pullR',nd>0);
+      if(knob)knob.style.transform='translateX('+nd*15+'px)';
+    };
     const press=e=>{
       e.preventDefault();
       try{ b.setPointerCapture(e.pointerId); }catch(_){}
-      b.classList.add('on'); onDown();
+      downX=e.clientX; dragging=true; setDir(0);
+      b.classList.add('on');
+      if(!started){ el('startBtn').click(); return; }
+      if(!allPanelsHidden()||!el('catchOverlay').classList.contains('hidden'))return;
+      if(state===S.FIGHT)reeling=true; else doAction();
     };
-    const release=()=>{ b.classList.remove('on'); onUp(); };
+    const move=e=>{
+      if(!dragging)return;
+      const dx=e.clientX-downX;
+      setDir(dx<=-SWIPE_TH?-1:dx>=SWIPE_TH?1:0);
+    };
+    const release=()=>{
+      dragging=false; setDir(0);
+      b.classList.remove('on'); reeling=false;
+    };
     b.addEventListener('pointerdown',press);
+    b.addEventListener('pointermove',move);
     b.addEventListener('pointerup',release);
     b.addEventListener('pointercancel',release);
     b.addEventListener('lostpointercapture',release);
     b.addEventListener('contextmenu',e=>e.preventDefault());
-  }
-  holdButton('btnLeft', ()=>{keyLeft=true;},  ()=>{keyLeft=false;});
-  holdButton('btnRight',()=>{keyRight=true;}, ()=>{keyRight=false;});
-  holdButton('btnAction',()=>{
-    if(!started){ el('startBtn').click(); return; }
-    if(!allPanelsHidden()||!el('catchOverlay').classList.contains('hidden'))return;
-    if(state===S.FIGHT)reeling=true; else doAction();
-  },()=>{reeling=false;});
+  })();
 
   function updateTouchUI(){
     const lab=el('btnActionLabel'); if(!lab)return;
     const txt=state===S.FIGHT?'收线':state===S.BITE?'提竿！':state===S.READY?'抛竿':state===S.WAIT?'等待…':'…';
     if(lab.textContent!==txt)lab.textContent=txt;
-    const sub=state===S.FIGHT?'按住不放':'按住收线 / 点击抛竿';
+    const sub=state===S.FIGHT?'按住 · 左右滑动拉扯':(state===S.READY?'点击抛竿 · 按住后滑动':'按住收线 · 滑动拉扯');
     const subEl=el('btnActionSub'); if(subEl.textContent!==sub)subEl.textContent=sub;
     el('btnAction').classList.toggle('urgent',state===S.BITE);
-    el('btnLeft').classList.toggle('hint',state===S.FIGHT&&dashLeft>0&&dashDir>0);
-    el('btnRight').classList.toggle('hint',state===S.FIGHT&&dashLeft>0&&dashDir<0);
+    // 冲刺方向提示：用按钮描边闪一下，左冲→提示向左拉，右冲→提示向右拉
+    const b=el('btnAction');
+    const needL=state===S.FIGHT&&dashLeft>0&&dashDir>0, needR=state===S.FIGHT&&dashLeft>0&&dashDir<0;
+    b.style.boxShadow=(needL||needR)?('0 0 0 3px '+(needL?'rgba(124,214,255,.55)':'rgba(255,168,192,.55)')+', 0 6px 18px rgba(0,0,0,.32)'):'';
   }
 
   window.addEventListener('pointerup',()=>{reeling=false;});
